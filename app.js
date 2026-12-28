@@ -9,7 +9,7 @@
     chatHistoryReference:true, improveModel:false, notifications:true, emailNotifications:true,
     voiceLanguage:'uk-UA', voicePlayback:true, voiceSpeed:'1', theme:'dark', language:'Українська',
     compactMode:false, saveHistory:true, shareUsage:false, confirmSensitive:true, remoteControl:false,
-    selectedModel:'Auto', reasoningLevel:'Medium',
+    selectedModel:'GPT6', reasoningLevel:'Medium',
     personalizedAds:false, location:'Вимкнено', temporaryPersonalized:true, memoryNote:'',
     connected:{}, plugins:{ browser:true, calculator:true, notes:false }
   };
@@ -34,7 +34,7 @@
   let pendingAttachments = [];
   let toastTimer = null, taskFilter = 'upcoming', libraryFilter = 'all';
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { notify('Не вдалося зберегти дані в браузері'); return false; } };
-  if (prefs.uiScaleVersion !== '3.4') { prefs.compactMode = false; prefs.uiScaleVersion = '3.4'; save(KEY.prefs, prefs); }
+  if (prefs.uiScaleVersion !== '3.6') { prefs.compactMode = false; prefs.uiScaleVersion = '3.6'; save(KEY.prefs, prefs); }
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, cls='icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   function notify(message) { el.toast.textContent = message; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400); }
@@ -86,18 +86,35 @@
     const has=!!el.input.value.trim();
     const hasAttachments=pendingAttachments.length>0;
     const canSend=has||hasAttachments;
-    el.send.classList.toggle('hidden',!canSend); el.empty.classList.toggle('typing',has||hasAttachments);
+    el.send.classList.toggle('hidden',!canSend); el.empty.classList.toggle('typing',canSend);
     el.voiceBtn.classList.toggle('hidden',canSend);
     el.mic.classList.remove('hidden');
-    $('#composer')?.classList.toggle('is-typing',canSend);
-    el.input.style.height='auto'; el.input.style.height=`${Math.min(el.input.scrollHeight,126)}px`;
+    const composer=$('#composer');
+    composer?.classList.toggle('is-typing',canSend);
+    // Keep the textarea visible and at a usable height even before the first character.
+    el.input.style.height='auto';
+    el.input.style.height=`${Math.max(32,Math.min(el.input.scrollHeight,126))}px`;
     const paid=!!prefs.plan && prefs.plan!=='Free';
+    // Keep the familiar one-line prompt text compact when a paid-plan picker is present.
+    if(el.input.placeholder==='Запитати FakeCopyGPT' || el.input.placeholder==='Запитати') {
+      el.input.placeholder=paid?'Запитати':'Запитати FakeCopyGPT';
+    }
     el.modelPicker.classList.toggle('hidden',!paid);
     if(paid){
-      const labels={Auto:'Авто',Instant:'Швидка',Thinking:'Міркування'};
-      el.modelPickerLabel.textContent=labels[prefs.selectedModel]||'Авто';
-      el.modelPicker.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('selected',b.dataset.model===(prefs.selectedModel||'Auto')));
-      el.modelPicker.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('selected',b.dataset.level===(prefs.reasoningLevel||'Medium')));
+      let model=prefs.selectedModel||'GPT6';
+      if(!['GPT6','GPT56'].includes(model)) { model='GPT6'; prefs.selectedModel=model; save(KEY.prefs,prefs); }
+      const labels={GPT6:'GPT-6',GPT56:'GPT-5.6'};
+      el.modelPickerLabel.textContent=labels[model]||'GPT-6';
+      el.modelPicker.querySelectorAll('[data-model]').forEach(b=>{
+        b.classList.toggle('selected',b.dataset.model===model);
+      });
+      const levels=['Low','Medium','High','Very high'];
+      const index=Math.max(0,levels.indexOf(prefs.reasoningLevel||'Medium'));
+      const slider=$('#reasoningSlider');
+      if(slider) slider.value=String(index);
+      const levelNames=['Низький','Середній','Високий','Дуже високий'];
+      const levelValue=$('#reasoningValue');if(levelValue)levelValue.textContent=levelNames[index];
+      $('#reasoningControl')?.classList.remove('hidden');
     }
     renderAttachmentPreview();
   }
@@ -127,8 +144,20 @@
     return item;
   }
   function toggleModelMenu(force){const open=typeof force==='boolean'?force:el.modelMenu.classList.contains('hidden');el.modelMenu.classList.toggle('hidden',!open);el.modelPickerBtn.setAttribute('aria-expanded',String(open));}
-  function selectModel(model){prefs.selectedModel=model;savePrefs();toggleModelMenu(false);notify(`Обрано режим: ${{Auto:'Авто',Instant:'Швидка',Thinking:'Міркування'}[model]||model}`);}
-  function selectReasoning(level){prefs.reasoningLevel=level;savePrefs();toggleModelMenu(false);notify(`Рівень міркування: ${{Low:'Низький',Medium:'Середній',High:'Високий','Very high':'Максимальний'}[level]||level}`);}
+  function selectModel(model){
+    if(!['GPT6','GPT56'].includes(model)) return;
+    prefs.selectedModel=model;savePrefs();toggleModelMenu(false);
+    const labels={GPT6:'GPT-6',GPT56:'GPT-5.6'};
+    notify(`Обрано модель: ${labels[model]}`);
+  }
+  function selectReasoning(level,quiet=false){
+    const levels=['Low','Medium','High','Very high'];if(!levels.includes(level))return;
+    prefs.reasoningLevel=level;save(KEY.prefs,prefs);
+    const names={Low:'Низький',Medium:'Середній',High:'Високий','Very high':'Дуже високий'};
+    const value=$('#reasoningValue');if(value)value.textContent=names[level];
+    const slider=$('#reasoningSlider');if(slider)slider.value=String(levels.indexOf(level));
+    if(!quiet)notify(`Рівень міркування: ${names[level]}`);
+  }
 
   function createChat(title) {
     const chat={id:`chat-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,title:title.slice(0,64),messages:[],updated:Date.now()};
@@ -418,8 +447,17 @@
   el.input.addEventListener('input',updateComposer);el.input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});el.send.onclick=()=>sendMessage();el.voiceBtn.onclick=startVoice;el.mic.onclick=speechInput;
   $('#voiceClose').onclick=()=>endVoice(true);el.plus.onclick=()=>el.attachMenu.classList.toggle('hidden');
   el.modelPickerBtn.onclick=e=>{e.stopPropagation();toggleModelMenu();};
-  el.modelMenu.addEventListener('click',e=>{const m=e.target.closest('[data-model]');const l=e.target.closest('[data-level]');if(m){selectModel(m.dataset.model);return;}if(l)selectReasoning(l.dataset.level);});
+  el.modelMenu.addEventListener('click',e=>{const m=e.target.closest('[data-model]');if(m){selectModel(m.dataset.model);}});
+  const reasoningSlider=$('#reasoningSlider');
+  reasoningSlider?.addEventListener('input',()=>{const levels=['Low','Medium','High','Very high'];selectReasoning(levels[Number(reasoningSlider.value)]||'Medium',true);});
+  reasoningSlider?.addEventListener('change',()=>{const names=['Низький','Середній','Високий','Дуже високий'];notify(`Рівень міркування: ${names[Number(reasoningSlider.value)]||'Середній'}`);});
   document.addEventListener('click',e=>{if(!el.modelPicker.contains(e.target))toggleModelMenu(false);});
+  $('#composer').addEventListener('click',e=>{
+    if(e.target.closest('button, .model-picker, .attachment-preview, input'))return;
+    if(document.activeElement!==el.input)el.input.focus({preventScroll:true});
+  });
+  el.input.addEventListener('focus',()=>$('#composer').classList.add('is-focused'));
+  el.input.addEventListener('blur',()=>$('#composer').classList.remove('is-focused'));
   $('#attachFile').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='*/*';el.fileInput.multiple=true;el.fileInput.click();};
   $('#attachImage').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='image/*';el.fileInput.multiple=true;el.fileInput.click();};
   $('#attachText').onclick=()=>{el.attachMenu.classList.add('hidden');el.input.focus();};

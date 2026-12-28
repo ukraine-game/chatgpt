@@ -1048,3 +1048,83 @@ body[data-theme="light"] .model-picker-trigger { color:#222; }
 }
 
 @media (max-width:699px) { .attachment-menu { bottom:calc(119px + var(--safe-bottom)); } }
+
+/* v3.5 — restore the familiar single-row composer and make model/effort controls inline. */
+.composer-area { padding: 0 13px calc(9px + var(--safe-bottom)); }
+.composer {
+  display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:5px;
+  width:100%; min-height:60px; max-height:200px; padding:7px 7px 7px 9px;
+  border-radius:32px; cursor:text;
+}
+.composer .attachment-preview {
+  order:-1; flex:0 0 100%; width:100%; max-height:92px; margin:0 0 2px;
+  padding:1px 3px 5px; align-self:stretch;
+}
+.composer-plus { order:0; width:36px; height:42px; flex:0 0 36px; margin:0; }
+.composer-plus .icon { width:25px; height:25px; }
+.composer .model-picker { order:1; flex:0 1 auto; min-width:0; }
+.composer .model-picker-trigger {
+  min-height:36px; max-width:88px; padding:0 5px; gap:3px;
+  font-size:12px; font-weight:600; color:#d9d9d9; border-radius:10px;
+}
+.composer .model-picker-trigger span { overflow:hidden; text-overflow:ellipsis; }
+.composer .model-picker-trigger .icon { width:13px; height:13px; }
+.composer textarea {
+  order:2; display:block; flex:1 1 70px; width:auto; min-width:0; max-width:100%;
+  min-height:34px; max-height:126px; height:34px; margin:0; padding:5px 2px 4px;
+  align-self:center; overflow-y:auto; resize:none; opacity:1; visibility:visible;
+  color:var(--text); font-size:16px !important; font-weight:400; line-height:23px;
+  caret-color:var(--blue); pointer-events:auto;
+}
+.composer textarea::placeholder { color:#858585; opacity:1; }
+.composer .mic-btn { order:3; width:34px; height:42px; flex:0 0 34px; color:#f4f4f4; }
+.composer .mic-btn .icon { width:23px; height:23px; }
+.composer .voice-btn, .composer .send-btn {
+  order:4; width:40px; height:40px; flex:0 0 40px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:#45a5f8; color:#fff;
+}
+.composer .voice-btn .icon, .composer .send-btn .icon { width:22px; height:22px; }
+.composer .send-btn { background:#45a5f8; color:#fff; }
+.composer .send-btn .icon { stroke-width:2.45; }
+.composer.is-typing { min-height:60px; }
+.composer.is-focused { border-color:#484848; box-shadow:0 0 0 1px rgba(255,255,255,.035), 0 1px 2px rgba(255,255,255,.06) inset; }
+.model-menu { left:0; bottom:calc(100% + 9px); width:min(310px,calc(100vw - 28px)); }
+.model-choice { min-height:44px; }
+.model-menu-heading { font-size:12px; }
+.reasoning-control { padding:5px 8px 7px; }
+.reasoning-label-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; color:#aaa; font-size:12px; }
+.reasoning-label-row strong { color:#f5f5f5; font-size:12px; font-weight:600; }
+.reasoning-slider {
+  display:block; width:100%; height:22px; margin:0; padding:0; accent-color:#45a5ff;
+  background:transparent; cursor:pointer; touch-action:pan-y;
+}
+.reasoning-slider::-webkit-slider-runnable-track { height:5px; border-radius:99px; background:linear-gradient(90deg,#3a91d6,#68b9ff); }
+.reasoning-slider::-webkit-slider-thumb { width:17px; height:17px; margin-top:-6px; appearance:none; border:2px solid #fff; border-radius:50%; background:#2698f4; box-shadow:0 1px 4px #0008; }
+.reasoning-slider::-moz-range-track { height:5px; border-radius:99px; background:linear-gradient(90deg,#3a91d6,#68b9ff); }
+.reasoning-slider::-moz-range-thumb { width:14px; height:14px; border:2px solid #fff; border-radius:50%; background:#2698f4; box-shadow:0 1px 4px #0008; }
+.reasoning-scale { display:flex; justify-content:space-between; gap:2px; margin-top:5px; color:#999; font-size:10px; }
+body[data-theme="light"] .composer { background:#f0f0f0; border-color:#d3d3d3; }
+body[data-theme="light"] .composer textarea { color:#171717; }
+body[data-theme="light"] .composer textarea::placeholder { color:#777; }
+body[data-theme="light"] .composer .mic-btn { color:#333; }
+body[data-theme="light"] .reasoning-label-row strong { color:#222; }
+body[data-theme="light"] .reasoning-scale { color:#777; }
+@media (max-width:699px) {
+  .composer-area { padding:0 12px calc(8px + var(--safe-bottom)); }
+  .composer { min-height:59px; padding:6px 6px 6px 8px; gap:4px; border-radius:30px; }
+  .composer-plus { width:34px; height:40px; flex-basis:34px; }
+  .composer .model-picker-trigger { max-width:78px; min-height:35px; font-size:11px; padding:0 4px; }
+  .composer textarea { min-height:34px; height:34px; max-height:120px; padding-top:5px; font-size:16px !important; line-height:22px; }
+  .composer .mic-btn { width:31px; flex-basis:31px; height:40px; }
+  .composer .mic-btn .icon { width:22px; height:22px; }
+  .composer .voice-btn, .composer .send-btn { width:38px; height:38px; flex-basis:38px; }
+  .attachment-thumb { width:55px; height:55px; }
+}
+@media (max-width:370px) {
+  .composer { gap:3px; padding-left:7px; padding-right:5px; }
+  .composer-plus { width:32px; flex-basis:32px; }
+  .composer .model-picker-trigger { max-width:69px; font-size:10px; }
+  .composer .mic-btn { width:28px; flex-basis:28px; }
+  .composer .voice-btn, .composer .send-btn { width:36px; height:36px; flex-basis:36px; }
+}
