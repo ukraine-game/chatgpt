@@ -9,20 +9,25 @@
     plusBtn: $('#plusBtn'), attachmentMenu: $('#attachmentMenu'), fileInput: $('#fileInput'), messages: $('#messages'),
     settingsScreen: $('#settingsScreen'), settingsOpen: $('#settingsOpen'), settingsClose: $('#settingsClose'),
     searchScreen: $('#searchScreen'), searchInput: $('#searchInput'), searchResults: $('#searchResults'),
-    modalLayer: $('#modalLayer'), modalContent: $('#modalContent'), toast: $('#toast'), recentList: $('#recentList')
+    modalLayer: $('#modalLayer'), modalContent: $('#modalContent'), toast: $('#toast'), recentList: $('#recentList'),
+    recentSection: $('#recentSection'), sectionScreen: $('#sectionScreen'), sectionTitle: $('#sectionTitle'), imagesPage: $('#imagesPage'),
+    imagePrompt: $('#imagePrompt'), taskPage: $('#tasksPage'), libraryPage: $('#libraryPage'), explorePage: $('#explorePage'), configurePage: $('#configurePage')
   };
 
-  const defaultRecent = [
-    { id: 'seed-game', title: 'Скорочення правил гри', seed: true },
-    { id: 'seed-sleep', title: 'Як годинник визначає сон', seed: true },
-    { id: 'seed-safety', title: 'Захищеність міст України', seed: true },
-    { id: 'seed-hello', title: 'Привітання та відповідь', seed: true }
-  ];
+  // One-time reset removes the sample conversations from the earlier mockup.
+  try {
+    if (!localStorage.getItem('fakecopygpt.v2-empty-history')) {
+      localStorage.removeItem('fakecopygpt.sessions');
+      localStorage.setItem('fakecopygpt.v2-empty-history', '1');
+    }
+  } catch { /* Private browsing may block local storage. */ }
   let sessions = safeRead('fakecopygpt.sessions', []);
   let activeSessionId = null;
   let temporaryMode = false;
   let voiceMode = false;
   let toastTimer = null;
+  let currentPage = null;
+  let taskFilter = 'upcoming';
 
   function safeRead(key, fallback) {
     try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; }
@@ -71,6 +76,7 @@
     $('#temporaryBtn').addEventListener('click', toggleTemporaryMode);
   }
   function toggleTemporaryMode() {
+    returnToChat();
     temporaryMode = !temporaryMode;
     voiceMode = false;
     activeSessionId = null;
@@ -88,6 +94,7 @@
     updateComposer();
   }
   function showVoiceMode() {
+    returnToChat();
     voiceMode = true;
     temporaryMode = false;
     el.emptyState.classList.add('hidden');
@@ -106,6 +113,7 @@
     else el.emptyState.classList.remove('hidden');
   }
   function newChat() {
+    returnToChat();
     activeSessionId = null;
     temporaryMode = false;
     voiceMode = false;
@@ -122,6 +130,33 @@
     updateComposer();
     el.input.blur();
   }
+  function returnToChat() {
+    currentPage = null;
+    el.sectionScreen.classList.add('hidden');
+    el.topbar.classList.remove('hidden');
+    el.composerArea.classList.remove('hidden');
+  }
+  function openSection(page) {
+    closeOverlays();
+    currentPage = page;
+    el.sectionScreen.classList.remove('hidden');
+    el.topbar.classList.add('hidden');
+    el.composerArea.classList.add('hidden');
+    $$('.section-page').forEach(section => section.classList.toggle('hidden', section.dataset.page !== page));
+    const titles = { images: 'Зображення', tasks: 'Завдання', library: 'Бібліотека', explore: 'Ознайомитися', configure: 'Налаштувати' };
+    el.sectionTitle.textContent = titles[page] || 'FakeCopyGPT';
+    if (page === 'images') setTimeout(() => el.imagePrompt?.focus({ preventScroll: true }), 60);
+    if (page === 'explore') $('#exploreSearch').value = '';
+  }
+  function sendImagePrompt(prompt = el.imagePrompt.value) {
+    const text = prompt.trim();
+    if (!text) { el.imagePrompt.focus(); return; }
+    returnToChat();
+    newChat();
+    el.input.value = `Створи зображення: ${text}`;
+    updateComposer();
+    sendMessage();
+  }
   function openSettings() {
     closeOverlays();
     el.settingsScreen.classList.remove('hidden');
@@ -135,6 +170,7 @@
   function updateComposer() {
     const hasText = el.input.value.trim().length > 0;
     el.sendBtn.classList.toggle('hidden', !hasText);
+    el.emptyState.classList.toggle('typing', hasText);
     el.voiceBtn.classList.toggle('hidden', hasText);
     el.micBtn.classList.toggle('hidden', hasText);
     el.input.style.height = 'auto';
@@ -251,31 +287,18 @@
   }
   function renderRecent() {
     const items = [...sessions].sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8);
-    const merged = items.length ? items : defaultRecent;
     el.recentList.innerHTML = '';
-    merged.forEach(session => {
+    el.recentSection.classList.toggle('hidden', items.length === 0);
+    items.forEach(session => {
       const button = document.createElement('button');
       button.className = 'recent-item';
       button.textContent = session.title;
-      button.addEventListener('click', () => {
-        if (session.seed) openSeedSession(session);
-        else loadSession(session.id);
-      });
+      button.addEventListener('click', () => loadSession(session.id));
       el.recentList.appendChild(button);
     });
   }
-  function openSeedSession(session) {
-    const sample = {
-      'seed-game': ['Скорочення правил гри', 'Надішли правила або фото сторінок, і я допоможу виділити найважливіше.'],
-      'seed-sleep': ['Як годинник визначає сон', 'Смартгодинник оцінює сон за рухами, пульсом та іншими сигналами датчиків. Це приблизна оцінка, а не медичне вимірювання.'],
-      'seed-safety': ['Захищеність міст України', 'Для порівняння безпеки потрібні чіткі критерії та актуальні дані. У цьому макеті відповіді демонстраційні.'],
-      'seed-hello': ['Привітання та відповідь', 'Ку! Радий бачити тебе в FakeCopyGPT.']
-    }[session.id];
-    const created = createSession(sample[0], [{ role: 'user', text: sample[0] }, { role: 'assistant', text: sample[1] }]);
-    renderConversation();
-    closeSidebar();
-  }
   function loadSession(id) {
+    returnToChat();
     activeSessionId = id;
     temporaryMode = false;
     el.input.placeholder = 'Запитати FakeCopyGPT';
@@ -312,7 +335,7 @@
   function searchChats(query) {
     const q = query.trim().toLowerCase();
     if (!q) { el.searchResults.classList.add('hidden'); el.searchResults.innerHTML = ''; return; }
-    const results = [...sessions, ...defaultRecent].filter(s => s.title.toLowerCase().includes(q)).slice(0, 12);
+    const results = [...sessions].filter(s => s.title.toLowerCase().includes(q)).slice(0, 12);
     el.searchResults.classList.remove('hidden');
     el.searchResults.innerHTML = results.length ? '' : '<p class="no-results">Нічого не знайдено</p>';
     results.forEach(s => {
@@ -320,7 +343,7 @@
       btn.textContent = s.title;
       btn.addEventListener('click', () => {
         el.searchScreen.classList.add('hidden');
-        if (s.seed) openSeedSession(s); else loadSession(s.id);
+        loadSession(s.id);
       });
       el.searchResults.appendChild(btn);
     });
@@ -353,7 +376,16 @@
   $('#attachImage').addEventListener('click', () => { el.attachmentMenu.classList.add('hidden'); el.fileInput.accept = 'image/*'; el.fileInput.click(); });
   $('#attachText').addEventListener('click', () => { el.attachmentMenu.classList.add('hidden'); el.input.focus(); });
   el.fileInput.addEventListener('change', () => {
-    if (el.fileInput.files?.[0]) { toast(`Додано: ${el.fileInput.files[0].name}`); el.input.value = `${el.input.value}${el.input.value ? '\n' : ''}[Файл: ${el.fileInput.files[0].name}]`; updateComposer(); }
+    const file = el.fileInput.files?.[0];
+    if (!file) return;
+    toast(`Додано: ${file.name}`);
+    if (currentPage === 'images') {
+      el.imagePrompt.value = `${el.imagePrompt.value}${el.imagePrompt.value ? ' ' : ''}[Вкладення: ${file.name}]`;
+    } else {
+      el.input.value = `${el.input.value}${el.input.value ? '\n' : ''}[Файл: ${file.name}]`;
+      updateComposer();
+    }
+    el.fileInput.value = '';
   });
   $$('.quick-action').forEach(button => button.addEventListener('click', () => {
     const promptText = button.dataset.prompt;
@@ -363,16 +395,58 @@
 
   // Sidebar navigation.
   $('#sidebarSearch').addEventListener('click', openSearch);
-  el.settingsOpen.addEventListener('click', openSettings);
   $('#newChatBtn').addEventListener('click', newChat);
-  $('#profileBtn').addEventListener('click', () => showModal('Профіль', 'Профіль користувача демонстраційний. Авторизація не підключена.'));
-  $('#viewAll').addEventListener('click', () => showModal('Нещодавні чати', `Збережено локально: ${sessions.length} чат(ів).`));
+  $('#profileBtn').addEventListener('click', openSettings);
+  $('#viewAll').addEventListener('click', openSearch);
   $$('.primary-nav [data-panel]').forEach(button => button.addEventListener('click', () => {
     const panel = button.dataset.panel;
     closeSidebar();
-    const titles = { images: 'Зображення', tasks: 'Завдання', library: 'Бібліотека', explore: 'Ознайомитися' };
-    showModal(titles[panel], 'Цей розділ відтворено як елемент інтерфейсу. Додатковий функціонал можна підключити окремо.');
+    openSection(panel);
   }));
+  $('#sectionMenu').addEventListener('click', openSidebar);
+  $('#sectionNewChat').addEventListener('click', newChat);
+  $('#advancedSettings').addEventListener('click', openSettings);
+  $$('[data-config]').forEach(button => button.addEventListener('click', () => {
+    const title = button.dataset.config;
+    showModal(title, button.dataset.detail || `Налаштування «${title}» у демонстраційному макеті.`);
+  }));
+  $$('[data-image-tab]').forEach(button => button.addEventListener('click', () => {
+    $$('[data-image-tab]').forEach(tab => { const active = tab === button; tab.classList.toggle('active', active); tab.setAttribute('aria-selected', String(active)); });
+    const templates = button.dataset.imageTab === 'templates';
+    $$('.gallery-card').forEach((card, index) => card.classList.toggle('template-hidden', templates && index < 3));
+    if (templates) toast('Показано добірку шаблонів');
+  }));
+  $$('.gallery-card').forEach(card => card.addEventListener('click', () => {
+    el.imagePrompt.value = card.dataset.prompt || '';
+    el.imagePrompt.focus();
+  }));
+  $('#imageSend').addEventListener('click', () => sendImagePrompt());
+  el.imagePrompt.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); sendImagePrompt(); } });
+  $('#imageAttach').addEventListener('click', () => { el.fileInput.accept = 'image/*'; el.fileInput.click(); });
+  $('#imageMic').addEventListener('click', () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { toast('Голосове введення не підтримується цим браузером'); return; }
+    const recognition = new SpeechRecognition(); recognition.lang = 'uk-UA'; recognition.onresult = event => { el.imagePrompt.value = `${el.imagePrompt.value}${el.imagePrompt.value ? ' ' : ''}${event.results[0][0].transcript}`; }; recognition.start();
+  });
+  $('#createTask').addEventListener('click', () => showModal('Створити завдання', 'У демонстраційній версії можна переглянути цей екран, але планування та виконання завдань ще не підключене.'));
+  $$('[data-task-filter]').forEach(button => button.addEventListener('click', () => {
+    $$('[data-task-filter]').forEach(tab => tab.classList.toggle('selected', tab === button));
+    taskFilter = button.dataset.taskFilter;
+    $('#tasksEmpty h2').textContent = taskFilter === 'upcoming' ? 'Поки що немає завдань' : 'Немає завершених завдань';
+    $('#tasksEmpty p').textContent = taskFilter === 'upcoming' ? 'Заплановані завдання та нагадування з’являться тут.' : 'Завершені завдання відображатимуться тут.';
+    $('#createTask').classList.toggle('hidden', taskFilter === 'completed');
+  }));
+  $('#libraryUpload').addEventListener('click', () => { el.fileInput.accept = '*/*'; el.fileInput.click(); });
+  $$('[data-library-filter]').forEach(button => button.addEventListener('click', () => {
+    $$('[data-library-filter]').forEach(tab => tab.classList.toggle('selected', tab === button));
+    const label = { all: 'Усе', images: 'Зображення', files: 'Файли' }[button.dataset.libraryFilter];
+    $('.library-empty h2').textContent = `Бібліотека: ${label}`;
+  }));
+  $('#exploreSearch').addEventListener('input', () => {
+    const q = $('#exploreSearch').value.trim().toLowerCase();
+    $$('.explore-card').forEach(card => card.classList.toggle('hidden', !card.textContent.toLowerCase().includes(q)));
+  });
+  $$('.explore-card').forEach(card => card.addEventListener('click', () => showModal(card.querySelector('b').textContent, card.querySelector('span').textContent + '. Цей розділ працює як демонстрація інтерфейсу.')));
   $$('[data-setting]').forEach(button => button.addEventListener('click', () => {
     const name = button.dataset.setting;
     showModal(name, `Розділ «${name}» доступний у візуальному макеті. Налаштування зберігаються лише після окремої реалізації функціоналу.`, 'Гаразд');

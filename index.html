@@ -49,18 +49,17 @@
     <symbol id="i-settings-gear" viewBox="0 0 24 24"><path d="M12 2.5 14 4l2.4-.3.9 2.2 2.2.9-.3 2.4 1.5 2-1.5 2 .3 2.4-2.2.9-.9 2.2-2.4-.3-2 1.5-2-1.5-2.4.3-.9-2.2-2.2-.9.3-2.4-1.5-2 1.5-2-.3-2.4 2.2-.9.9-2.2L10 4l2-1.5Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.8 12h18.4M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19M4.5 6.5h15M4.5 17.5h15"/></symbol>
     <symbol id="i-temporary" viewBox="0 0 24 24"><path d="M4.5 17.5A8.5 8.5 0 1 1 18 19M4 12V6M4 12l4-3M4 12l4 3"/><path d="m9.5 13 2 2 4-5"/></symbol>
+    <symbol id="i-plugin" viewBox="0 0 24 24"><path d="M8 4.5a3.5 3.5 0 1 1 7 0V7h2.5A2.5 2.5 0 0 1 20 9.5V12h-2a3.5 3.5 0 1 0 0 7h-2.5A2.5 2.5 0 0 1 13 16.5V14h-2.5A2.5 2.5 0 0 1 8 11.5V9H5.5A2.5 2.5 0 0 1 3 6.5V4h5Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/><path d="M4 6v14a2 2 0 0 1 2-2h14M8 7h8M8 11h7"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.7"/><path d="m3.5 6 8.5 7 8.5-7"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="2.7"/><path d="M7.5 2.5v4M16.5 2.5v4M3 9.5h18M7 13h3M7 17h3M14 13h3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5.2-8 12-8 12S4 15.2 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.8h8l5 5V21H6a2 2 0 0 1-2-2V4.8a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6.5A2.5 2.5 0 0 1 5 4h5l2 2h7A2.5 2.5 0 0 1 21.5 8v10A2.5 2.5 0 0 1 19 20.5H5A2.5 2.5 0 0 1 2.5 18Z"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.2 14.5A7 7 0 1 1 15.8 14.5c-.9.8-1.3 1.6-1.4 2.5h-4.8c-.1-.9-.5-1.7-1.4-2.5Z"/></symbol>
   </svg>
 
   <div id="app">
-    <div class="statusbar" aria-hidden="true">
-      <span class="status-time">20:31</span>
-      <div class="status-right">
-        <svg viewBox="0 0 32 18"><path d="M2 16V11M8 16V8M14 16V5M20 16V2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-        <svg viewBox="0 0 24 18"><path d="M2 6.5Q12-1 22 6.5L12 17 2 6.5Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
-        <span class="battery">57</span>
-      </div>
-    </div>
-
     <header class="topbar" id="topbar">
       <button class="round-btn" id="menuBtn" aria-label="Відкрити меню"><svg class="icon"><use href="#i-menu"/></svg></button>
       <button class="upgrade-pill" id="upgradeBtn"><svg class="icon"><use href="#i-sparkle"/></svg><span>Підвищити рівень</span></button>
@@ -129,28 +128,116 @@
         <button data-panel="images"><svg class="icon"><use href="#i-image"/></svg><span>Зображення</span></button>
         <button data-panel="tasks"><svg class="icon"><use href="#i-clock"/></svg><span>Завдання</span></button>
         <button data-panel="library"><svg class="icon"><use href="#i-library"/></svg><span>Бібліотека</span></button>
-        <button id="settingsOpen"><svg class="icon"><use href="#i-sliders"/></svg><span>Налаштувати</span></button>
+        <button id="settingsOpen" data-panel="configure"><svg class="icon"><use href="#i-sliders"/></svg><span>Налаштувати</span></button>
         <button data-panel="explore"><svg class="icon"><use href="#i-grid"/></svg><span>Ознайомитися</span></button>
       </nav>
-      <div class="sidebar-section">
-        <h3>Закріплено</h3>
-        <button class="history-item pinned-item" data-open-chat="tips"><svg class="icon"><use href="#i-chat"/></svg><span>Підказки щодо використання</span></button>
-      </div>
-      <div class="sidebar-section recent-section">
+      <div class="sidebar-section recent-section hidden" id="recentSection">
         <h3>Нещодавні</h3>
-        <div id="recentList">
-          <button class="recent-item" data-open-chat="Правила гри">Скорочення правил гри</button>
-          <button class="recent-item" data-open-chat="Сон">Як годинник визначає сон</button>
-          <button class="recent-item" data-open-chat="Безпека міст">Захищеність міст України</button>
-          <button class="recent-item" data-open-chat="Вітання">Привітання та відповідь</button>
-        </div>
-        <button class="view-all" id="viewAll">Переглянути всі...</button>
+        <div id="recentList"></div>
+        <button class="view-all" id="viewAll">Переглянути всі…</button>
       </div>
       <div class="sidebar-bottom">
         <button class="new-chat-btn" id="newChatBtn"><svg class="icon"><use href="#i-pencil"/></svg><span>Чат</span></button>
         <button class="profile-btn" id="profileBtn" aria-label="Профіль"><span>F</span></button>
       </div>
     </aside>
+
+
+    <section class="section-screen hidden" id="sectionScreen" aria-live="polite">
+      <header class="section-header">
+        <button class="round-btn" id="sectionMenu" aria-label="Відкрити меню"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <h1 id="sectionTitle">Зображення</h1>
+        <button class="round-btn section-new" id="sectionNewChat" aria-label="Новий чат"><svg class="icon"><use href="#i-pencil"/></svg></button>
+      </header>
+
+      <div class="section-page hidden" id="imagesPage" data-page="images">
+        <div class="image-tabs" role="tablist" aria-label="Категорії зображень">
+          <button class="image-tab active" data-image-tab="popular" role="tab" aria-selected="true">Популярні</button>
+          <button class="image-tab" data-image-tab="templates" role="tab" aria-selected="false">Templates</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid">
+          <button class="gallery-card" data-prompt="Створи анімешну реакцію з сяючими очима та яскравими кольорами">
+            <div class="gallery-art art-anime"><svg viewBox="0 0 320 390" aria-hidden="true"><path d="M38 135Q22 60 105 35Q173 -4 249 57Q309 107 276 230L249 335H50Z" fill="#e86c26"/><path d="M62 150Q60 75 153 60Q249 58 263 159L242 277Q214 338 161 337Q88 326 68 257Z" fill="#ffd0a5"/><path d="M47 154Q24 59 124 35Q217 3 273 90L260 158Q221 107 197 99Q120 145 54 192Z" fill="#f47735"/><path d="M82 170q31-42 66 0q-8 44-35 46q-29-5-31-46M178 169q34-38 65 2q-6 43-34 45q-27-6-31-47" fill="#fff"/><path d="M91 182q23-30 45 0q-4 25-22 29q-22-5-23-29M188 182q24-30 45 0q-4 25-23 29q-19-5-22-29" fill="#ff5b9a"/><path d="M143 252q19-13 39 0q-17 30-39 0" fill="#9c2f39"/><path d="M102 306q55 45 119-2l43 86H51Z" fill="#2367c8"/><path d="M26 106q20-35 50-8l-13 47q-31-10-37-39M246 80q24-26 43 5l-25 38q-24-14-18-43" fill="#ff77b7"/></svg></div>
+            <span>Anime reaction GIF</span>
+          </button>
+          <button class="gallery-card" data-prompt="Створи реалістичний вигляд маленького песика з висоти на зеленій траві">
+            <div class="gallery-art art-grass"><svg viewBox="0 0 320 390" aria-hidden="true"><g stroke="#78a94e" stroke-width="3" opacity=".8"><path d="M15 15l40 30m9-27-12 44M90 8l12 50m28-44-22 37m70-39-7 54m46-48-26 42m87-42-23 55M26 180l30-33m36 10-12 51m55-69 10 53m70-49-15 47m64-45-19 45M11 300l45-39m32 17-22 54m62-71 9 57m63-54-16 55m72-66-19 57"/></g><ellipse cx="166" cy="206" rx="62" ry="75" fill="#c8894b"/><path d="M119 164q-52-38-40 34q13 27 43 5M206 164q51-38 40 34q-13 27-43 5" fill="#9a5e31"/><ellipse cx="166" cy="213" rx="39" ry="44" fill="#f2d0a0"/><circle cx="151" cy="198" r="6" fill="#25201b"/><circle cx="181" cy="198" r="6" fill="#25201b"/><ellipse cx="166" cy="218" rx="8" ry="6" fill="#31231c"/><path d="M157 231q9 12 18 0" fill="none" stroke="#6d3930" stroke-width="4" stroke-linecap="round"/><path d="M128 254q38 28 75 0l17 35q-52 43-107 0Z" fill="#d59a5b"/></svg></div>
+            <span>Вид із висоти</span>
+          </button>
+          <button class="gallery-card" data-prompt="Створи колекційну бляшанку з мініатюрними фото, камерою та сувенірами">
+            <div class="gallery-art art-tin"><svg viewBox="0 0 320 390" aria-hidden="true"><rect x="45" y="45" width="230" height="135" rx="22" fill="#9c8461" stroke="#514b42" stroke-width="8"/><rect x="58" y="58" width="204" height="109" rx="14" fill="#ece5d7"/><g transform="rotate(-7 160 110)"><rect x="74" y="73" width="72" height="78" fill="#ddd"/><rect x="153" y="73" width="92" height="78" fill="#b2d0b1"/><path d="M154 132l32-39 24 24 15-14 18 29Z" fill="#6a9fbd"/><path d="M75 128l22-28 23 19 20-26v58H75Z" fill="#929d7a"/></g><rect x="45" y="205" width="230" height="140" rx="22" fill="#9c8461" stroke="#514b42" stroke-width="8"/><rect x="59" y="219" width="202" height="112" rx="13" fill="#d7e3c8"/><circle cx="120" cy="270" r="37" fill="#343b42"/><circle cx="120" cy="270" r="25" fill="#7892a2"/><circle cx="120" cy="270" r="15" fill="#17202a"/><path d="M183 238l47 6-8 52-46-6Z" fill="#bf8b62"/><path d="M76 304q23-46 40-9q17-39 38 7" fill="none" stroke="#557d55" stroke-width="8"/></svg></div>
+            <span>Колекційна бляшанка</span>
+          </button>
+          <button class="gallery-card" data-prompt="Створи портрет у стилі 1980-х: вінтажний одяг, кучеряве волосся та сонцезахисні окуляри">
+            <div class="gallery-art art-eighties"><svg viewBox="0 0 320 390" aria-hidden="true"><path d="M0 0h320v390H0Z" fill="#786b60"/><path d="M220 0q-2 65 45 99v291H180V0Z" fill="#365b42" opacity=".6"/><path d="M68 390q11-93 94-105q85 5 106 105Z" fill="#9fb3b5"/><path d="M97 155q-26-92 57-113q105-12 110 110l-20 111q-37 61-115 3Z" fill="#3d2722"/><path d="M119 143q0-70 71-74q66 5 61 89l-14 78q-32 50-83 0Z" fill="#c98965"/><rect x="112" y="138" width="72" height="37" rx="14" fill="#111"/><rect x="190" y="138" width="67" height="37" rx="14" fill="#111"/><path d="M184 153h8" stroke="#111" stroke-width="8"/><path d="M139 220q43 34 78-1" fill="none" stroke="#8b3b45" stroke-width="7"/><path d="M100 290q63-49 136 4l28 96H65Z" fill="#d66e9b"/><path d="M90 300l40-27 38 21 42-19 43 28" fill="none" stroke="#eee" stroke-width="2" opacity=".5"/></svg></div>
+            <span>Повернення у 80-ті</span>
+          </button>
+          <button class="gallery-card" data-prompt="Створи стилізовану 3D-карикатуру мандрівниці на тлі яскравого блакитного неба">
+            <div class="gallery-art art-caricature"><svg viewBox="0 0 320 390" aria-hidden="true"><rect width="320" height="390" fill="#57a7ed"/><circle cx="52" cy="62" r="34" fill="#fff" opacity=".72"/><path d="M0 300q55-64 110-10q57-68 113-11q47-46 97 3v108H0Z" fill="#f4f4f4" opacity=".75"/><path d="M60 390q23-104 102-107q99 5 111 107Z" fill="#e1a36a"/><path d="M94 164q-18-97 70-118q103-7 109 93l-19 112q-48 68-122 8Z" fill="#322b29"/><path d="M116 137q8-60 66-62q75 0 68 81l-13 74q-47 48-99 0Z" fill="#d9926c"/><path d="M107 116l11-33 110-10 20 44Z" fill="#292c31"/><rect x="112" y="82" width="95" height="34" rx="10" fill="#1b2938"/><circle cx="158" cy="99" r="12" fill="#a9d4f2"/><path d="M135 180q13-18 28 0M187 180q13-18 28 0" stroke="#342322" stroke-width="7" fill="none"/><path d="M155 228q20 18 42-2" stroke="#9f4350" stroke-width="5" fill="none"/><path d="M63 317q41-37 74-8l-8 81H56Z" fill="#e0a66e"/></svg></div>
+            <span>Карикатура</span>
+          </button>
+          <button class="gallery-card" data-prompt="Створи простий дитячий ескіз квітки з бджілкою на білому папері">
+            <div class="gallery-art art-sketch"><svg viewBox="0 0 320 390" aria-hidden="true"><path d="M151 360q9-93 3-173" fill="none" stroke="#2b9f6b" stroke-width="8" stroke-linecap="round"/><path d="M152 268q-61-48-80 2q40 51 80-2M155 312q66-53 88-4q-36 53-88 4" fill="#43c77a" stroke="#268a58" stroke-width="3"/><g fill="#fff" stroke="#111" stroke-width="6"><ellipse cx="160" cy="118" rx="29" ry="61"/><ellipse cx="160" cy="118" rx="29" ry="61" transform="rotate(72 160 118)"/><ellipse cx="160" cy="118" rx="29" ry="61" transform="rotate(144 160 118)"/><ellipse cx="160" cy="118" rx="29" ry="61" transform="rotate(216 160 118)"/><ellipse cx="160" cy="118" rx="29" ry="61" transform="rotate(288 160 118)"/></g><circle cx="160" cy="118" r="28" fill="#f5ae22" stroke="#111" stroke-width="5"/><ellipse cx="247" cy="52" rx="24" ry="12" fill="#ffc52e" stroke="#111" stroke-width="4"/><path d="M225 52h42m-27-12v24m18-24v24" stroke="#111" stroke-width="5"/><path d="M229 38q-22-27-31-2q10 20 31 2m34 1q27-24 30 1q-12 19-30-1" fill="#fff" stroke="#111" stroke-width="4"/></svg></div>
+            <span>Ескіз</span>
+          </button>
+        </div>
+        <div class="image-prompt-bar">
+          <button id="imageAttach" aria-label="Додати фото або файл"><svg class="icon"><use href="#i-plus"/></svg></button>
+          <input id="imagePrompt" type="text" placeholder="Опишіть зображення…" autocomplete="off"/>
+          <button id="imageMic" aria-label="Голосове введення"><svg class="icon"><use href="#i-mic"/></svg></button>
+          <button class="image-send" id="imageSend" aria-label="Створити"><svg class="icon"><use href="#i-send"/></svg></button>
+        </div>
+      </div>
+
+      <div class="section-page hidden" id="tasksPage" data-page="tasks">
+        <div class="section-content">
+          <div class="page-intro"><p>Керуйте запланованими діями та нагадуваннями.</p></div>
+          <div class="task-tabs"><button class="selected" data-task-filter="upcoming">Майбутні</button><button data-task-filter="completed">Завершені</button></div>
+          <div class="empty-panel" id="tasksEmpty"><div class="empty-illustration"><svg class="icon"><use href="#i-clock"/></svg></div><h2>Поки що немає завдань</h2><p>Заплановані завдання та нагадування з’являться тут.</p><button class="primary-action" id="createTask">Створити завдання</button></div>
+        </div>
+      </div>
+
+      <div class="section-page hidden" id="libraryPage" data-page="library">
+        <div class="section-content">
+          <div class="library-tabs"><button class="selected" data-library-filter="all">Усе</button><button data-library-filter="images">Зображення</button><button data-library-filter="files">Файли</button></div>
+          <div class="empty-panel library-empty"><div class="empty-illustration"><svg class="icon"><use href="#i-library"/></svg></div><h2>Ваша бібліотека порожня</h2><p>Тут відображатимуться завантажені файли та створені матеріали.</p><button class="secondary-action" id="libraryUpload"><svg class="icon"><use href="#i-plus"/></svg> Додати файл</button></div>
+        </div>
+      </div>
+
+      <div class="section-page hidden" id="explorePage" data-page="explore">
+        <div class="section-content">
+          <div class="explore-search"><svg class="icon"><use href="#i-search"/></svg><input id="exploreSearch" placeholder="Пошук GPT та інструментів" autocomplete="off"/></div>
+          <h2 class="section-heading">Ознайомитися</h2>
+          <div class="explore-grid" id="exploreGrid">
+            <button class="explore-card" data-explore="gpts"><div class="explore-symbol symbol-purple"><svg class="icon"><use href="#i-grid"/></svg></div><b>GPT</b><span>Спеціалізовані помічники</span></button>
+            <button class="explore-card" data-explore="apps"><div class="explore-symbol symbol-blue"><svg class="icon"><use href="#i-plugin"/></svg></div><b>Застосунки</b><span>Підключені інструменти</span></button>
+            <button class="explore-card" data-explore="projects"><div class="explore-symbol symbol-green"><svg class="icon"><use href="#i-folder"/></svg></div><b>Проєкти</b><span>Чати й файли в одному місці</span></button>
+            <button class="explore-card" data-explore="learn"><div class="explore-symbol symbol-orange"><svg class="icon"><use href="#i-bulb"/></svg></div><b>Навчання</b><span>Ідеї для роботи з AI</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-page hidden" id="configurePage" data-page="configure">
+        <div class="section-content configure-content">
+          <div class="settings-list-group">
+            <button class="config-row" data-config="Плагіни" data-detail="Керуйте підключеними сервісами та розширеннями FakeCopyGPT."><span class="config-icon plugin"><svg class="icon"><use href="#i-plugin"/></svg></span><b>Плагіни</b><span class="config-value">Додано 1</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Пам’ять" data-detail="Переглядайте збережені вподобання та керуйте пам’яттю асистента."><span class="config-icon memory"><svg class="icon"><use href="#i-book"/></svg></span><b>Пам’ять</b><span class="config-value">6 з тому</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row multiline" data-config="Стиль спілкування" data-detail="Оберіть стиль і тон відповідей асистента."><span class="config-icon style"><svg class="icon"><use href="#i-bulb"/></svg></span><b>Стиль спілкування</b><span class="config-value">Стандартно</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          </div>
+          <div class="settings-list-group connections-group">
+            <button class="config-row" data-config="Електронна пошта" data-detail="Підключення поштового сервісу дозволить працювати з листами у відповідних інтеграціях."><span class="config-icon mail"><svg class="icon"><use href="#i-mail"/></svg></span><b>Електронна пошта</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Календар" data-detail="Підключіть календар, щоб переглядати події та планувати зустрічі."><span class="config-icon calendar"><svg class="icon"><use href="#i-calendar"/></svg></span><b>Календар</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Контакти" data-detail="Підключіть контакти для пошуку та роботи з адресною книгою."><span class="config-icon contacts"><svg class="icon"><use href="#i-account"/></svg></span><b>Контакти</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Нагадування" data-detail="Керуйте нагадуваннями та запланованими діями."><span class="config-icon reminders"><svg class="icon"><use href="#i-clock"/></svg></span><b>Нагадування</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Паролі" data-detail="Переглядайте збережені дані доступу. У цьому макеті паролі не зберігаються."><span class="config-icon passwords"><svg class="icon"><use href="#i-lock"/></svg></span><b>Паролі</b><span class="config-value">Збережених записів: 0</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          </div>
+          <div class="settings-list-group location-group">
+            <button class="config-row" data-config="Місцезнаходження" data-detail="Дозволи місцезнаходження контролюються браузером або налаштуваннями пристрою."><span class="config-icon location"><svg class="icon"><use href="#i-pin"/></svg></span><b>Місцезнаходження</b><span class="config-value">Точне</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          </div>
+          <button class="advanced-settings" id="advancedSettings">Інші налаштування облікового запису <svg class="icon"><use href="#i-chevron"/></svg></button>
+        </div>
+      </div>
+    </section>
 
     <section class="settings-screen hidden" id="settingsScreen" aria-label="Налаштування">
       <div class="settings-header">
@@ -189,7 +276,7 @@
     </section>
 
     <section class="search-screen hidden" id="searchScreen" aria-label="Пошук чатів">
-      <div class="search-empty"><svg class="icon"><use href="#i-search"/></svg><h2>Шукайте чати, файли й проєкти</h2></div>
+      <div class="search-empty" id="searchEmpty"><svg class="icon"><use href="#i-search"/></svg><h2>Шукайте чати, файли й проєкти</h2></div>
       <div class="search-bottom">
         <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Пошук" autocomplete="off" /></div>
         <button class="round-btn" id="searchClose" aria-label="Закрити пошук"><svg class="icon"><use href="#i-close"/></svg></button>
