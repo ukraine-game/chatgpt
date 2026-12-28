@@ -9,7 +9,7 @@
     chatHistoryReference:true, improveModel:false, notifications:true, emailNotifications:true,
     voiceLanguage:'uk-UA', voicePlayback:true, voiceSpeed:'1', theme:'dark', language:'Українська',
     compactMode:false, saveHistory:true, shareUsage:false, confirmSensitive:true, remoteControl:false,
-    selectedModel:'GPT6', reasoningLevel:'Medium',
+    selectedModel:'Auto', modelHasBeenChosen:false, reasoningLevel:'Medium',
     personalizedAds:false, location:'Вимкнено', temporaryPersonalized:true, memoryNote:'',
     connected:{}, plugins:{ browser:true, calculator:true, notes:false }
   };
@@ -34,7 +34,9 @@
   let pendingAttachments = [];
   let toastTimer = null, taskFilter = 'upcoming', libraryFilter = 'all';
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { notify('Не вдалося зберегти дані в браузері'); return false; } };
-  if (prefs.uiScaleVersion !== '3.6') { prefs.compactMode = false; prefs.uiScaleVersion = '3.6'; save(KEY.prefs, prefs); }
+  if (prefs.uiScaleVersion !== '3.7') { prefs.compactMode = false; prefs.uiScaleVersion = '3.7'; save(KEY.prefs, prefs); }
+  if (prefs.modelHasBeenChosen === undefined) prefs.modelHasBeenChosen = false;
+  if (!['Auto','GPT6','GPT56'].includes(prefs.selectedModel)) prefs.selectedModel = 'Auto';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, cls='icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   function notify(message) { el.toast.textContent = message; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400); }
@@ -101,10 +103,10 @@
     }
     el.modelPicker.classList.toggle('hidden',!paid);
     if(paid){
-      let model=prefs.selectedModel||'GPT6';
-      if(!['GPT6','GPT56'].includes(model)) { model='GPT6'; prefs.selectedModel=model; save(KEY.prefs,prefs); }
-      const labels={GPT6:'GPT-6',GPT56:'GPT-5.6'};
-      el.modelPickerLabel.textContent=labels[model]||'GPT-6';
+      let model=prefs.selectedModel||'Auto';
+      if(!['Auto','GPT6','GPT56'].includes(model)) { model='Auto'; prefs.selectedModel=model; save(KEY.prefs,prefs); }
+      const labels={Auto:'Авто',GPT6:'GPT-6',GPT56:'GPT-5.6'};
+      el.modelPickerLabel.textContent=labels[model]||'Авто';
       el.modelPicker.querySelectorAll('[data-model]').forEach(b=>{
         b.classList.toggle('selected',b.dataset.model===model);
       });
@@ -114,13 +116,15 @@
       if(slider) slider.value=String(index);
       const levelNames=['Низький','Середній','Високий','Дуже високий'];
       const levelValue=$('#reasoningValue');if(levelValue)levelValue.textContent=levelNames[index];
-      $('#reasoningControl')?.classList.remove('hidden');
+      $('#reasoningControl')?.classList.toggle('hidden', !prefs.modelHasBeenChosen);
     }
     renderAttachmentPreview();
   }
   function renderAttachmentPreview(){
     const host=el.attachmentPreview;if(!host)return;
-    host.innerHTML='';host.classList.toggle('hidden',pendingAttachments.length===0);
+    const hasItems=pendingAttachments.length>0;
+    host.innerHTML='';host.classList.toggle('hidden',!hasItems);
+    $('#composer')?.classList.toggle('has-attachments',hasItems);
     pendingAttachments.forEach(item=>{
       const tile=document.createElement('div');tile.className='attachment-thumb';
       if(item.dataUrl){const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.name||'Вкладене зображення';tile.appendChild(img);}
@@ -146,7 +150,11 @@
   function toggleModelMenu(force){const open=typeof force==='boolean'?force:el.modelMenu.classList.contains('hidden');el.modelMenu.classList.toggle('hidden',!open);el.modelPickerBtn.setAttribute('aria-expanded',String(open));}
   function selectModel(model){
     if(!['GPT6','GPT56'].includes(model)) return;
-    prefs.selectedModel=model;savePrefs();toggleModelMenu(false);
+    prefs.selectedModel=model;
+    prefs.modelHasBeenChosen=true;
+    savePrefs();
+    // Keep the same popup open and reveal the reasoning slider below the model list.
+    $('#reasoningControl')?.classList.remove('hidden');
     const labels={GPT6:'GPT-6',GPT56:'GPT-5.6'};
     notify(`Обрано модель: ${labels[model]}`);
   }
