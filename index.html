@@ -193,14 +193,14 @@
         <div class="section-content">
           <div class="page-intro"><p>Керуйте запланованими діями та нагадуваннями.</p></div>
           <div class="task-tabs"><button class="selected" data-task-filter="upcoming">Майбутні</button><button data-task-filter="completed">Завершені</button></div>
-          <div class="empty-panel" id="tasksEmpty"><div class="empty-illustration"><svg class="icon"><use href="#i-clock"/></svg></div><h2>Поки що немає завдань</h2><p>Заплановані завдання та нагадування з’являться тут.</p><button class="primary-action" id="createTask">Створити завдання</button></div>
+          <div class="empty-panel" id="tasksEmpty"><div class="empty-illustration"><svg class="icon"><use href="#i-clock"/></svg></div><h2>Поки що немає завдань</h2><p>Створюй нагадування й керуй ними в одному місці.</p><button class="primary-action" id="createTask">Створити завдання</button></div><div class="task-list hidden" id="taskList"></div>
         </div>
       </div>
 
       <div class="section-page hidden" id="libraryPage" data-page="library">
         <div class="section-content">
           <div class="library-tabs"><button class="selected" data-library-filter="all">Усе</button><button data-library-filter="images">Зображення</button><button data-library-filter="files">Файли</button></div>
-          <div class="empty-panel library-empty"><div class="empty-illustration"><svg class="icon"><use href="#i-library"/></svg></div><h2>Ваша бібліотека порожня</h2><p>Тут відображатимуться завантажені файли та створені матеріали.</p><button class="secondary-action" id="libraryUpload"><svg class="icon"><use href="#i-plus"/></svg> Додати файл</button></div>
+          <div class="empty-panel library-empty" id="libraryEmpty"><div class="empty-illustration"><svg class="icon"><use href="#i-library"/></svg></div><h2>Ваша бібліотека порожня</h2><p>Завантажені файли з’являтимуться тут.</p><button class="secondary-action" id="libraryUpload"><svg class="icon"><use href="#i-plus"/></svg> Додати файл</button></div><div class="library-items hidden" id="libraryItems"></div>
         </div>
       </div>
 
@@ -257,7 +257,7 @@
           </button>
           <button class="setting-row add-account" data-setting="Додати обліковий запис"><svg class="icon"><use href="#i-plus"/></svg><b>Додати обліковий запис</b></button>
         </div>
-        <button class="setting-card personal-card" data-setting="Персоналізація ChatGPT"><svg class="icon"><use href="#i-sliders"/></svg><span class="setting-main"><b>Персоналізація FakeCopyGPT</b><small>Стиль спілкування, пам’ять, плагіни тощо</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+        <button class="setting-card personal-card" data-setting="Персоналізація FakeCopyGPT"><svg class="icon"><use href="#i-sliders"/></svg><span class="setting-main"><b>Персоналізація FakeCopyGPT</b><small>Стиль спілкування, пам’ять, плагіни тощо</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
         <div class="settings-group">
           <button class="setting-row" data-setting="Загальні"><svg class="icon"><use href="#i-settings-gear"/></svg><b>Загальні</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
           <button class="setting-row" data-setting="Сповіщення"><svg class="icon"><use href="#i-bell"/></svg><b>Сповіщення</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
