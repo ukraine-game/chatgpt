@@ -1312,3 +1312,9 @@ body[data-theme="light"] .reasoning-scale { color:#777; }
 .s-remote{padding-top:2vh}.s-empty i,.s-remote i{font-size:52px;font-style:normal}
 #scr .s-white,#scr .s-line{display:block;margin:12px auto;padding:14px 26px;border-radius:99px;font-weight:600}
 #scr .s-white{background:var(--text);color:var(--bg)}#scr .s-line{border:1px solid var(--line)}
+
+/* v6: власні іконки */
+.ni{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ni.big{width:60px;height:60px;stroke-width:1.4}.ni.on{fill:currentColor}
+#modelPickerLabel .ni{width:14px;height:14px}
+.s-empty>.ni,.s-remote>.ni{display:block;margin:0 auto}
