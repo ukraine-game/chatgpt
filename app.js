@@ -4,7 +4,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const KEY = { chats:'fakecopygpt.sessions', tasks:'fakecopygpt.tasks', files:'fakecopygpt.library', prefs:'fakecopygpt.preferences' };
   const defaults = {
-    plan:'Free', profileName:'Користувач FakeCopyGPT', profileEmail:'', ageVerified:false,
+    plan:'Free', profileName:'Користувач ChatGPT', profileEmail:'', ageVerified:false,
     style:'Стандартно', personality:'Дружній', customInstructions:'', memoryEnabled:true,
     chatHistoryReference:true, improveModel:false, notifications:true, emailNotifications:true,
     voiceLanguage:'uk-UA', voicePlayback:true, voiceSpeed:'1', theme:'dark', language:'Українська',
@@ -36,7 +36,10 @@
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { notify('Не вдалося зберегти дані в браузері'); return false; } };
   if (prefs.uiScaleVersion !== '3.7') { prefs.compactMode = false; prefs.uiScaleVersion = '3.7'; save(KEY.prefs, prefs); }
   if (prefs.modelHasBeenChosen === undefined) prefs.modelHasBeenChosen = false;
-  if (!['Auto','GPT6','GPT56'].includes(prefs.selectedModel)) prefs.selectedModel = 'Auto';
+  const MODELS=['GPT-6.2 Astra','GPT-6.1 Sol','GPT-6 Astra','GPT-6 Sol','GPT-6 Luna','GPT-5.6 Sol','GPT-5.6 Terra','GPT-5.6 Luna','GPT-5.5'];
+  const LEVELS=['Low','Medium','High','Very high','Max','Ultra'], LEVEL_NAMES=['Легке','Середнє','Високе','Дуже високе','Max','Ultra'];
+  let menuView='effort', dictation=null, session=null;
+  if(!MODELS.includes(prefs.selectedModel)){prefs.selectedModel=MODELS[0];prefs.reasoningLevel='Low';}
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, cls='icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   function notify(message) { el.toast.textContent = message; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400); }
@@ -53,14 +56,14 @@
     if (typeof updateComposer === 'function') updateComposer();
   }
   function closeSidebar() { el.sidebar.classList.remove('open'); el.scrim.classList.add('hidden'); }
-  function closeOverlays() { closeSidebar(); el.settings.classList.add('hidden'); el.search.classList.add('hidden'); el.attachMenu.classList.add('hidden'); el.modal.classList.add('hidden'); }
+  function closeOverlays() { if(dictation)endDictation(false); closeSidebar(); el.settings.classList.add('hidden'); el.search.classList.add('hidden'); el.attachMenu.classList.add('hidden'); el.modal.classList.add('hidden'); }
   function openSidebar() { closeOverlays(); el.sidebar.classList.add('open'); el.scrim.classList.remove('hidden'); }
   function backToChat() { currentPage = null; el.section.classList.add('hidden'); el.topbar.classList.remove('hidden'); el.composerArea.classList.remove('hidden'); }
   function openSection(page) {
     stopSpeech(); closeOverlays(); if (voiceMode) endVoice(false); currentPage = page;
     el.section.classList.remove('hidden'); el.topbar.classList.add('hidden'); el.composerArea.classList.add('hidden');
     $$('.section-page').forEach(node => node.classList.toggle('hidden', node.dataset.page !== page));
-    el.sectionTitle.textContent = ({images:'Зображення',tasks:'Завдання',library:'Бібліотека',explore:'Ознайомитися',configure:'Налаштувати'})[page] || 'FakeCopyGPT';
+    el.sectionTitle.textContent = ({images:'Зображення',tasks:'Завдання',library:'Бібліотека',explore:'Ознайомитися',configure:'Налаштувати'})[page] || 'ChatGPT';
     if (page === 'images') setTimeout(() => el.imagePrompt?.focus({preventScroll:true}), 50);
     if (page === 'explore') $('#exploreSearch').value = '';
     if (page === 'tasks') renderTasks(); if (page === 'library') renderLibrary(); if (page === 'configure') updateConfigValues();
@@ -96,28 +99,8 @@
     // Keep the textarea visible and at a usable height even before the first character.
     el.input.style.height='auto';
     el.input.style.height=`${Math.max(32,Math.min(el.input.scrollHeight,126))}px`;
-    const paid=!!prefs.plan && prefs.plan!=='Free';
-    // Keep the familiar one-line prompt text compact when a paid-plan picker is present.
-    if(el.input.placeholder==='Запитати FakeCopyGPT' || el.input.placeholder==='Запитати') {
-      el.input.placeholder=paid?'Запитати':'Запитати FakeCopyGPT';
-    }
-    el.modelPicker.classList.toggle('hidden',!paid);
-    if(paid){
-      let model=prefs.selectedModel||'Auto';
-      if(!['Auto','GPT6','GPT56'].includes(model)) { model='Auto'; prefs.selectedModel=model; save(KEY.prefs,prefs); }
-      const labels={Auto:'Авто',GPT6:'GPT-6',GPT56:'GPT-5.6'};
-      el.modelPickerLabel.textContent=labels[model]||'Авто';
-      el.modelPicker.querySelectorAll('[data-model]').forEach(b=>{
-        b.classList.toggle('selected',b.dataset.model===model);
-      });
-      const levels=['Low','Medium','High','Very high'];
-      const index=Math.max(0,levels.indexOf(prefs.reasoningLevel||'Medium'));
-      const slider=$('#reasoningSlider');
-      if(slider) slider.value=String(index);
-      const levelNames=['Низький','Середній','Високий','Дуже високий'];
-      const levelValue=$('#reasoningValue');if(levelValue)levelValue.textContent=levelNames[index];
-      $('#reasoningControl')?.classList.toggle('hidden', !prefs.modelHasBeenChosen);
-    }
+    el.input.placeholder=temporary?'Тимчасовий чат':(innerWidth<560?'Запитати':'Запитати ChatGPT');
+    el.modelPicker.classList.remove('hidden');renderPill();
     renderAttachmentPreview();
   }
   function renderAttachmentPreview(){
@@ -147,33 +130,23 @@
     }
     return item;
   }
-  function toggleModelMenu(force){const open=typeof force==='boolean'?force:el.modelMenu.classList.contains('hidden');el.modelMenu.classList.toggle('hidden',!open);el.modelPickerBtn.setAttribute('aria-expanded',String(open));}
-  function selectModel(model){
-    if(!['GPT6','GPT56'].includes(model)) return;
-    prefs.selectedModel=model;
-    prefs.modelHasBeenChosen=true;
-    savePrefs();
-    // Keep the same popup open and reveal the reasoning slider below the model list.
-    $('#reasoningControl')?.classList.remove('hidden');
-    const labels={GPT6:'GPT-6',GPT56:'GPT-5.6'};
-    notify(`Обрано модель: ${labels[model]}`);
+  function toggleModelMenu(force){const open=typeof force==='boolean'?force:el.modelMenu.classList.contains('hidden');if(open){menuView='effort';renderModelMenu();}el.modelMenu.classList.toggle('hidden',!open);el.modelPickerBtn.setAttribute('aria-expanded',String(open));}
+  const effortIndex=()=>Math.max(0,LEVELS.indexOf(prefs.reasoningLevel||'Low'));
+  function renderPill(){
+    if(!MODELS.includes(prefs.selectedModel))prefs.selectedModel=MODELS[0];
+    el.modelPickerLabel.innerHTML=`${prefs.fastMode?'⚡ ':''}<b>${prefs.selectedModel}</b> <em>${LEVEL_NAMES[effortIndex()]}</em>`;
   }
-  function selectReasoning(level,quiet=false){
-    const levels=['Low','Medium','High','Very high'];if(!levels.includes(level))return;
-    prefs.reasoningLevel=level;save(KEY.prefs,prefs);
-    const names={Low:'Низький',Medium:'Середній',High:'Високий','Very high':'Дуже високий'};
-    const value=$('#reasoningValue');if(value)value.textContent=names[level];
-    const slider=$('#reasoningSlider');if(slider)slider.value=String(levels.indexOf(level));
-    if(!quiet)notify(`Рівень міркування: ${names[level]}`);
+  function renderModelMenu(){
+    const i=effortIndex(), m=el.modelMenu;
+    m.dataset.effort=i;
+    m.innerHTML=menuView==='list'
+      ?`<div class="mm-title">Вибрати модель</div><button type="button" class="mm-item mm-default" data-model="${MODELS[0]}"><span>За замовчуванням<small>Рекомендований набір моделей</small></span></button>`+MODELS.map(n=>`<button type="button" class="mm-item" data-model="${n}" aria-pressed="${n===prefs.selectedModel}"><span>${n}</span>${n===prefs.selectedModel?'<b>✓</b>':''}</button>`).join('')
+      :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">⚡</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">↺</button></div><p class="mm-warn">Швидше витрачає ліміт</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="1" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">∞</button></div>`;
   }
-
-  function createChat(title) {
-    const chat={id:`chat-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,title:title.slice(0,64),messages:[],updated:Date.now()};
-    chats.unshift(chat); activeId=chat.id; saveChats(); renderRecent(); return chat;
-  }
+  function setEffort(i){prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r){r.value=i;r.style.setProperty('--p',i/5);}}
   function newChat() {
     stopSpeech();
-    if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder='Запитати FakeCopyGPT';
+    if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder='Запитати ChatGPT';
     el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.chat.classList.add('hidden'); el.temp.classList.add('hidden'); el.voice.classList.add('hidden'); el.empty.classList.remove('hidden');
     el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer(); el.input.blur();
   }
@@ -182,7 +155,7 @@
     el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.input.value=''; el.input.placeholder='Тимчасовий чат'; el.temp.classList.remove('hidden'); el.empty.classList.add('hidden');
     el.chat.classList.add('hidden'); el.voice.classList.add('hidden'); el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer();
   }
-  function loadChat(id) { stopSpeech(); backToChat(); pendingAttachments=[]; activeId=id; temporary=false; el.input.placeholder='Запитати FakeCopyGPT'; renderConversation(); closeOverlays(); updateComposer(); }
+  function loadChat(id) { stopSpeech(); backToChat(); pendingAttachments=[]; activeId=id; temporary=false; el.input.placeholder='Запитати ChatGPT'; renderConversation(); closeOverlays(); updateComposer(); }
   function renderConversation() {
     const chat=getChat(); el.messages.innerHTML='';
     if(!chat?.messages?.length){el.chat.classList.add('hidden');el.empty.classList.remove('hidden');setTopActions();return;}
@@ -235,7 +208,7 @@
   }
   async function shareMessage(text, button=null) {
     if(navigator.share) {
-      try { await navigator.share({title:'FakeCopyGPT',text}); notify('Меню поширення відкрито'); return; }
+      try { await navigator.share({title:'ChatGPT',text}); notify('Меню поширення відкрито'); return; }
       catch(error) { if(error?.name==='AbortError') return; }
     }
     await copyMessage(text,button);
@@ -351,8 +324,8 @@
     const card=(name,caption)=>{const p=plans[name],active=current===name;return `<article class="plan-card ${name.toLowerCase()} ${active?'plan-current':''}"><div class="plan-card-head"><div><h3>${name}</h3><p>${caption}</p></div>${active?'<span class="plan-current-badge">Поточний</span>':''}</div><div class="plan-price">${p.price}<small> / місяць</small></div><ul>${p.benefits.map(x=>`<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul><button class="${active?'secondary-action':'modal-action'} plan-select" data-plan="${name}" ${active?'disabled':''}>${active?'Активний план':`Обрати ${name}`}</button></article>`;};
     openModal('Підвищити рівень',`<div class="current-plan-line">Ваш план: <strong>${esc(current)}</strong></div><div class="plan-grid">${card('Plus','Для щоденних завдань')}${card('Pro','Для інтенсивної роботи')}</div>${current!=='Free'?'<button class="secondary-action free-plan-action" data-action="free-plan">Перейти на безкоштовний план</button>':''}<p class="billing-note">Онлайн-оплата потребує підключення платіжного сервісу.</p>`);
   }
-  function checkout(planName){const p=plans[planName];if(!p)return;openModal(`Оформлення ${planName}`,`<div class="checkout-summary"><div><span>План</span><strong>FakeCopyGPT ${planName}</strong></div><div><span>Період</span><strong>Щомісяця</strong></div><div class="checkout-total"><span>Вартість</span><strong>${p.price} / міс.</strong></div></div><div class="billing-callout">${icon('info')}<span>Онлайн-оплата ще не налаштована. Кошти не списуються.</span></div><div class="modal-actions modal-actions-stack"><button class="modal-action" data-action="confirm-plan" data-plan="${planName}">Продовжити</button><button class="secondary-action" data-action="back-plans">Повернутися до тарифів</button></div>`);}
-  function activatePlan(name){prefs.plan=name;savePrefs();openModal('План активовано',`<div class="success-state">${icon('check')}<h3>FakeCopyGPT ${esc(name)}</h3><p>План позначено активним тільки в цьому браузері. Гроші не списувалися, реальної підписки немає.</p><button class="modal-action" data-action="close-modal">Чудово</button></div>`);notify(`План ${name} вибрано`);}
+  function checkout(planName){const p=plans[planName];if(!p)return;openModal(`Оформлення ${planName}`,`<div class="checkout-summary"><div><span>План</span><strong>ChatGPT ${planName}</strong></div><div><span>Період</span><strong>Щомісяця</strong></div><div class="checkout-total"><span>Вартість</span><strong>${p.price} / міс.</strong></div></div><div class="billing-callout">${icon('info')}<span>Онлайн-оплата ще не налаштована. Кошти не списуються.</span></div><div class="modal-actions modal-actions-stack"><button class="modal-action" data-action="confirm-plan" data-plan="${planName}">Продовжити</button><button class="secondary-action" data-action="back-plans">Повернутися до тарифів</button></div>`);}
+  function activatePlan(name){prefs.plan=name;savePrefs();openModal('План активовано',`<div class="success-state">${icon('check')}<h3>ChatGPT ${esc(name)}</h3><p>План позначено активним тільки в цьому браузері. Гроші не списувалися, реальної підписки немає.</p><button class="modal-action" data-action="close-modal">Чудово</button></div>`);notify(`План ${name} вибрано`);}
 
   // Settings details use real local controls and persist to this browser.
   function toggleRow(key,label,desc='') {const on=key.startsWith('plugin')?!!prefs.plugins[key.slice(6).toLowerCase()]:!!prefs[key];return `<div class="pref-row"><div><strong>${esc(label)}</strong>${desc?`<small>${esc(desc)}</small>`:''}</div><button class="switch ${on?'on':''}" role="switch" aria-checked="${on}" data-pref-toggle="${esc(key)}" aria-label="${esc(label)}"><i></i></button></div>`;}
@@ -362,21 +335,21 @@
     if(connections.includes(name)){const on=!!prefs.connected[name];const desc={'Електронна пошта':'Для доступу до поштової скриньки потрібно пройти авторизацію у відповідному сервісі.','Календар':'Для синхронізації календаря потрібна авторизація у відповідному сервісі.','Контакти':'Доступ до адресної книги потребує окремого дозволу.','Нагадування':'Синхронізація системних нагадувань потребує відповідного дозволу.'}[name];openModal(name,`<p>${desc}</p><div class="integration-status ${on?'connected':''}"><span class="status-dot"></span>${on?'Увімкнено':'Не підключено'}</div><div class="modal-actions"><button class="${on?'secondary-action':'modal-action'}" data-action="toggle-connection" data-name="${esc(name)}">${on?'Від’єднати':'Підключити'}</button></div>`);return;}
     const views={
       'Плагіни':`<p>Керуй доступними локальними перемикачами інструментів. Зовнішні сервіси не підключаються.</p>${toggleRow('pluginBrowser','Веб-пошук','Керує доступністю інструмента пошуку')}${toggleRow('pluginCalculator','Калькулятор','Локальний інструмент обчислень')}${toggleRow('pluginNotes','Нотатки','Перемикач нотаток')}`,
-      'Пам’ять':`<p>Налаштуй персональну пам’ять FakeCopyGPT.</p>${toggleRow('memoryEnabled','Використовувати пам’ять','Зберігати вподобання в цьому браузері')}${toggleRow('chatHistoryReference','Посилатися на історію чатів','Враховувати локальні розмови') }<label class="pref-field"><span><strong>Нотатка для пам’яті</strong><small>Зберігається тільки у цьому браузері.</small></span><textarea data-pref-text="memoryNote" rows="3" placeholder="Що варто пам’ятати">${esc(prefs.memoryNote)}</textarea></label>`,
+      'Пам’ять':`<p>Налаштуй персональну пам’ять ChatGPT.</p>${toggleRow('memoryEnabled','Використовувати пам’ять','Зберігати вподобання в цьому браузері')}${toggleRow('chatHistoryReference','Посилатися на історію чатів','Враховувати локальні розмови') }<label class="pref-field"><span><strong>Нотатка для пам’яті</strong><small>Зберігається тільки у цьому браузері.</small></span><textarea data-pref-text="memoryNote" rows="3" placeholder="Що варто пам’ятати">${esc(prefs.memoryNote)}</textarea></label>`,
       'Стиль спілкування':`${selectRow('style','Стиль відповідей',['Стандартно','Дружній','Професійний','Лаконічний','Докладний'])}${selectRow('personality','Тон',['Дружній','Нейтральний','Офіційний','Грайливий'])}<label class="pref-field"><span><strong>Власні інструкції</strong><small>Побажання до відповідей.</small></span><textarea data-pref-text="customInstructions" rows="4" placeholder="Як має відповідати асистент">${esc(prefs.customInstructions)}</textarea></label>`,
-      'Паролі':`<div class="empty-panel compact-empty"><div class="empty-illustration">${icon('lock')}</div><h3>Немає збережених паролів</h3><p>FakeCopyGPT не збирає й не зберігає паролі.</p></div>`,
+      'Паролі':`<div class="empty-panel compact-empty"><div class="empty-illustration">${icon('lock')}</div><h3>Немає збережених паролів</h3><p>ChatGPT не збирає й не зберігає паролі.</p></div>`,
       'Місцезнаходження':`<p>Рівень доступу до геолокації визначається налаштуваннями браузера.</p>${selectRow('location','Рівень доступу',['Вимкнено','Приблизне','Точне'])}`,
       'Обліковий запис':`<div class="profile-editor"><div class="avatar-large">F</div><div><strong>${esc(prefs.profileName)}</strong><small>${esc(prefs.profileEmail||'Електронну пошту не додано')}</small></div></div><label class="pref-field"><span><strong>Ім’я профілю</strong></span><input data-pref-text="profileName" value="${esc(prefs.profileName)}" maxlength="48"></label><label class="pref-field"><span><strong>Електронна пошта</strong></span><input data-pref-text="profileEmail" type="email" value="${esc(prefs.profileEmail)}" placeholder="name@example.com"></label>${toggleRow('ageVerified','Вік підтверджено','Позначка профілю')}<div class="modal-actions"><button class="modal-action" data-action="save-profile">Зберегти профіль</button></div>`,
       'Додати обліковий запис':`<p>Створи додатковий профіль на цьому пристрої.</p><label class="pref-field"><span><strong>Ім’я профілю</strong></span><input id="newProfileName" maxlength="48" placeholder="Мій профіль"></label><label class="pref-field"><span><strong>Електронна пошта (необов’язково)</strong></span><input id="newProfileEmail" type="email" placeholder="name@example.com"></label><div class="modal-actions"><button class="modal-action" data-action="add-profile">Створити локальний профіль</button></div>`,
-      'Персоналізація FakeCopyGPT':`<p>Налаштуй спосіб спілкування, локальну пам’ять і доступні інструменти.</p><div class="personalization-links"><button data-open-setting="Стиль спілкування">${icon('sliders')}<span><strong>Стиль спілкування</strong><small>${esc(prefs.style)} · ${esc(prefs.personality)}</small></span>${icon('chevron')}</button><button data-open-setting="Пам’ять">${icon('book')}<span><strong>Пам’ять</strong><small>${prefs.memoryEnabled?'Увімкнено':'Вимкнено'}</small></span>${icon('chevron')}</button><button data-open-setting="Плагіни">${icon('plugin')}<span><strong>Плагіни</strong><small>${Object.values(prefs.plugins).filter(Boolean).length} активні</small></span>${icon('chevron')}</button></div>${toggleRow('memoryEnabled','Використовувати пам’ять')}${toggleRow('chatHistoryReference','Посилатися на історію чатів')}`,
+      'Персоналізація ChatGPT':`<p>Налаштуй спосіб спілкування, локальну пам’ять і доступні інструменти.</p><div class="personalization-links"><button data-open-setting="Стиль спілкування">${icon('sliders')}<span><strong>Стиль спілкування</strong><small>${esc(prefs.style)} · ${esc(prefs.personality)}</small></span>${icon('chevron')}</button><button data-open-setting="Пам’ять">${icon('book')}<span><strong>Пам’ять</strong><small>${prefs.memoryEnabled?'Увімкнено':'Вимкнено'}</small></span>${icon('chevron')}</button><button data-open-setting="Плагіни">${icon('plugin')}<span><strong>Плагіни</strong><small>${Object.values(prefs.plugins).filter(Boolean).length} активні</small></span>${icon('chevron')}</button></div>${toggleRow('memoryEnabled','Використовувати пам’ять')}${toggleRow('chatHistoryReference','Посилатися на історію чатів')}`,
       'Загальні':`${selectRow('theme','Тема',['dark','light','system'])}${selectRow('language','Мова інтерфейсу',['Українська'])}${toggleRow('compactMode','Компактний інтерфейс','Менші відступи й елементи')}${toggleRow('saveHistory','Зберігати історію чатів','Вимкнення не записуватиме нові чати')}`,
       'Сповіщення':`${toggleRow('notifications','Усі сповіщення')}${toggleRow('emailNotifications','Електронні сповіщення')}`,
       'Голосові функції':`${selectRow('voiceLanguage','Мова розпізнавання',['uk-UA','en-US','pl-PL'])}${selectRow('voiceSpeed','Швидкість озвучення',['0.8','1','1.2','1.5'])}${toggleRow('voicePlayback','Озвучувати відповіді')}`,
-      'Захист':`${toggleRow('saveHistory','Зберігати історію чатів')}${toggleRow('shareUsage','Допомагати покращувати FakeCopyGPT','Локальний перемикач' )}${toggleRow('confirmSensitive','Підтверджувати важливі дії')}<p class="settings-footnote">Ці параметри зберігаються локально та не замінюють серверний захист або автентифікацію.</p>`,
+      'Захист':`${toggleRow('saveHistory','Зберігати історію чатів')}${toggleRow('shareUsage','Допомагати покращувати ChatGPT','Локальний перемикач' )}${toggleRow('confirmSensitive','Підтверджувати важливі дії')}<p class="settings-footnote">Ці параметри зберігаються локально та не замінюють серверний захист або автентифікацію.</p>`,
       'Вхід та авторизація':`<div class="integration-status connected"><span class="status-dot"></span>Профіль на цьому пристрої активний</div><p>Вхід через Google, Apple або пароль не підключений.</p><div class="modal-actions"><button class="secondary-action" data-action="reset-local-profile">Скинути локальний профіль</button></div>`,
       'Віддалене керування':`${toggleRow('remoteControl','Дозволити віддалене керування','Локальний перемикач інтерфейсу')}<p class="settings-footnote">Це не відкриває віддалений доступ до пристрою.</p>`,
       'Сховище':`<div class="storage-meter"><div><span>Чати</span><strong>${chats.length}</strong></div><div><span>Файли бібліотеки</span><strong>${files.length}</strong></div><div><span>Завдання</span><strong>${tasks.length}</strong></div></div><div class="modal-actions modal-actions-stack"><button class="secondary-action" data-action="clear-library">Очистити бібліотеку</button><button class="secondary-action" data-action="clear-tasks">Очистити завдання</button><button class="secondary-action danger-text" data-action="clear-chats-confirm">Очистити історію чатів</button></div>`,
-      'Керування даними':`<p>Завантаж локальну копію FakeCopyGPT або очисти дані, збережені в цьому браузері.</p><div class="modal-actions modal-actions-stack"><button class="modal-action" data-action="export-data">Експортувати всі дані JSON</button><button class="secondary-action" data-action="export-all">Експортувати лише чати</button><button class="secondary-action danger-text" data-action="clear-chats-confirm">Видалити всі чати</button></div><p class="settings-footnote">Експорт містить чати, завдання, список файлів і налаштування. Самі файли бібліотеки в JSON не вбудовуються.</p>`,
+      'Керування даними':`<p>Завантаж локальну копію ChatGPT або очисти дані, збережені в цьому браузері.</p><div class="modal-actions modal-actions-stack"><button class="modal-action" data-action="export-data">Експортувати всі дані JSON</button><button class="secondary-action" data-action="export-all">Експортувати лише чати</button><button class="secondary-action danger-text" data-action="clear-chats-confirm">Видалити всі чати</button></div><p class="settings-footnote">Експорт містить чати, завдання, список файлів і налаштування. Самі файли бібліотеки в JSON не вбудовуються.</p>`,
       'Налаштування реклами':`${toggleRow('personalizedAds','Персоналізована реклама','Керуй персоналізацією рекламного вмісту')}`
     };
     openModal(name,views[name]||`<p>Налаштування «${esc(name)}».</p><p class="settings-footnote">Зміни зберігаються локально в браузері.</p>`, 'Зміни зберігаються автоматично');
@@ -422,19 +395,80 @@
     el.searchResults.innerHTML=group('Чати',chatsHtml)+group('Файли',filesHtml)+group('Проєкти',projectsHtml);
   }
 
-  // Voice features: use browser speech recognition when available.
+  // Голос: спільний слухач для диктування та голосового чату.
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const ERR={'not-allowed':'Дозволь доступ до мікрофона в налаштуваннях браузера','service-not-allowed':'Розпізнавання вимкнене в браузері або системі','audio-capture':'Мікрофон не знайдено','network':'Для розпізнавання потрібен інтернет','language-not-supported':'Ця мова не підтримується'};
+  function listen(onText,onFail){
+    if(!SR){onFail('Цей браузер не підтримує розпізнавання голосу. Спробуй Chrome, Edge або Safari');return null;}
+    let alive=true,base='',done='',rec,quick=0,started=0;
+    const run=()=>{rec=new SR();rec.lang=prefs.voiceLanguage||'uk-UA';rec.continuous=true;rec.interimResults=true;started=Date.now();
+      rec.onresult=e=>{if(!alive)return;let f='',t='';for(const r of e.results){if(r.isFinal)f+=r[0].transcript+' ';else t+=r[0].transcript;}done=f;onText((base+f+t).replace(/\s+/g,' ').trim());};
+      rec.onerror=e=>{if(alive&&ERR[e.error]){alive=false;onFail(ERR[e.error]);}};
+      rec.onend=()=>{if(!alive)return;base+=done;done='';quick=Date.now()-started<800?quick+1:0;if(quick>4){alive=false;onFail('Мікрофон постійно вимикається');return;}setTimeout(()=>alive&&run(),150);};
+      try{rec.start();}catch{alive=false;onFail('Не вдалося запустити мікрофон');}};
+    run();
+    return {stop(){alive=false;try{rec.abort();}catch{}}};
+  }
   function speechInput(){
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){notify('Голосове введення не підтримується цим браузером');return;}
-    const r=new SR();r.lang=prefs.voiceLanguage||'uk-UA';r.interimResults=false;r.onresult=e=>{el.input.value=`${el.input.value}${el.input.value?' ':''}${e.results[0][0].transcript}`;updateComposer();};r.onerror=()=>notify('Не вдалося розпізнати голос');r.start();
+    if(dictation)return;
+    const bar=$('#dictateBar'),out=$('#dictateText'),wave=$('#dictateWave');
+    const d=dictation={text:''};
+    out.textContent='Говори…';wave.innerHTML='<i></i>'.repeat(28);wave.classList.remove('live');bar.classList.remove('hidden');
+    d.l=listen(t=>{d.text=t;out.textContent=t||'Говори…';},m=>{notify(m);endDictation(true);});
+    if(!d.l){endDictation(false);return;}
+    // Жива хвиля лише на комп’ютері: на телефонах другий доступ до мікрофона заважає розпізнаванню.
+    if(!/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.mediaDevices?.getUserMedia)navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      if(dictation!==d){stream.getTracks().forEach(t=>t.stop());return;}
+      d.stream=stream;d.ctx=new AudioContext();const an=d.ctx.createAnalyser();an.fftSize=64;d.ctx.createMediaStreamSource(stream).connect(an);
+      const data=new Uint8Array(an.frequencyBinCount),bars=[...wave.children];wave.classList.add('live');
+      (function draw(){if(dictation!==d)return;an.getByteFrequencyData(data);bars.forEach((b,i)=>b.style.height=`${4+data[i%24]/255*22}px`);requestAnimationFrame(draw);})();
+    }).catch(()=>{});
   }
+  function endDictation(keep){
+    const d=dictation;if(!d)return;dictation=null;d.l?.stop();d.stream?.getTracks().forEach(t=>t.stop());d.ctx?.close();
+    $('#dictateBar').classList.add('hidden');
+    if(keep&&d.text){el.input.value=`${el.input.value.trim()} ${d.text}`.trim();updateComposer();el.input.focus();}
+  }
+  function voiceStatus(state,title,caption=''){el.voice.dataset.state=state;$('#voiceTitle').textContent=title;$('#voiceCaption').textContent=caption;}
   function startVoice(){
-    backToChat();voiceMode=true;temporary=false;voiceDraft='';el.empty.classList.add('hidden');el.chat.classList.add('hidden');el.temp.classList.add('hidden');el.voice.classList.remove('hidden');el.composerArea.classList.add('hidden');
-    const status=$('#voiceState p'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){status.textContent='Голосове розпізнавання не підтримується цим браузером. Закрий режим і скористайся текстовим введенням.';}
-    else try{recognition=new SR();recognition.lang=prefs.voiceLanguage||'uk-UA';recognition.continuous=true;recognition.interimResults=true;recognition.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)voiceDraft+=`${voiceDraft?' ':''}${part.trim()}`;else interim+=part;}status.textContent=(voiceDraft+' '+interim).trim()||'Слухаю тебе. Говори, коли будеш готовий.';};recognition.onerror=()=>{status.textContent='Не вдалося отримати доступ до мікрофона. Перевір дозвіл браузера.';};recognition.start();status.textContent='Слухаю тебе. Говори, коли будеш готовий.';}catch{status.textContent='Не вдалося запустити мікрофон. Перевір дозвіл браузера.';}
-    closeOverlays();setTopActions();
+    endDictation(false);backToChat();closeOverlays();toggleModelMenu(false);stopSpeech();
+    voiceMode=true;session={muted:false,text:''};
+    $('#voiceMute').setAttribute('aria-pressed','false');el.voice.classList.remove('hidden');hearTurn();
   }
-  function endVoice(restore=true){if(recognition){try{recognition.onend=null;recognition.stop();}catch{}recognition=null;}voiceMode=false;el.voice.classList.add('hidden');el.composerArea.classList.remove('hidden');if(restore&&voiceDraft){el.input.value=`${el.input.value}${el.input.value?' ':''}${voiceDraft}`.trim();updateComposer();}if(activeId&&getChat()?.messages?.length)el.chat.classList.remove('hidden');else el.empty.classList.remove('hidden');voiceDraft='';}
+  function hearTurn(){
+    const s=session;if(!s)return;clearTimeout(s.timer);s.l?.stop();s.text='';
+    if(s.muted){voiceStatus('idle','Мікрофон вимкнено');return;}
+    voiceStatus('listening','Слухаю','Говори, я відповім після паузи');
+    s.l=listen(t=>{if(session!==s||!t)return;s.text=t;$('#voiceCaption').textContent=t;clearTimeout(s.timer);s.timer=setTimeout(answerTurn,1500);},
+      m=>{if(session===s)voiceStatus('idle','Мікрофон недоступний',m);});
+  }
+  function pushMessage(role,text){
+    const message={id:`message-${Date.now()}-${role}`,role,text,attachments:[]};
+    if(temporary)temporaryMessages.push(message);
+    else{const chat=getChat()||createChat(text);chat.messages.push(message);chat.updated=Date.now();saveChats();renderRecent();}
+    el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');addMessage(role,text,message);
+  }
+  function answerTurn(){
+    const s=session;if(!s||!s.text)return;clearTimeout(s.timer);s.l?.stop();
+    const prompt=s.text,reply=localReply(prompt);s.text='';
+    pushMessage('user',prompt);voiceStatus('thinking','Думаю',prompt);
+    s.timer=setTimeout(()=>{if(session!==s)return;pushMessage('assistant',reply);voiceStatus('speaking','Відповідаю',reply);
+      const next=()=>{if(session===s&&el.voice.dataset.state==='speaking'){clearTimeout(s.timer);hearTurn();}};
+      if(!window.speechSynthesis){s.timer=setTimeout(next,4000);return;}
+      const u=s.utterance=new SpeechSynthesisUtterance(reply);u.lang=prefs.voiceLanguage||'uk-UA';u.rate=Number(prefs.voiceSpeed)||1;
+      const v=speechSynthesis.getVoices().find(x=>x.lang.replace('_','-').startsWith(u.lang.slice(0,2)));if(v)u.voice=v;
+      u.onend=u.onerror=next;speechSynthesis.speak(u);s.timer=setTimeout(next,4000+reply.length*120);
+    },500);
+  }
+  function endVoice(){
+    const s=session;session=null;voiceMode=false;if(s){clearTimeout(s.timer);s.l?.stop();}
+    stopSpeech();el.voice.classList.add('hidden');if(!temporary&&activeId)renderConversation();updateComposer();
+  }
+  document.body.appendChild(el.voice);
+  $('#dictateCancel').onclick=()=>endDictation(false);$('#dictateOk').onclick=()=>endDictation(true);
+  $('#voiceOrb').onclick=()=>{const st=el.voice.dataset.state;if(st==='listening')answerTurn();else if(st!=='thinking'){stopSpeech();hearTurn();}};
+  $('#voiceMute').onclick=e=>{const s=session;if(!s)return;s.muted=!s.muted;e.currentTarget.setAttribute('aria-pressed',String(s.muted));s.l?.stop();stopSpeech();hearTurn();};
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;endDictation(false);if(voiceMode)endVoice();});
   function sendImagePrompt(text=el.imagePrompt.value){text=String(text||'').trim();if(!text){el.imagePrompt.focus();return;}backToChat();newChat();el.input.value=`Створи зображення: ${text}`;updateComposer();sendMessage();}
   function imageSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){notify('Голосове введення не підтримується');return;}const r=new SR();r.lang=prefs.voiceLanguage||'uk-UA';r.onresult=e=>el.imagePrompt.value=`${el.imagePrompt.value}${el.imagePrompt.value?' ':''}${e.results[0][0].transcript}`;r.onerror=()=>notify('Не вдалося розпізнати голос');r.start();}
 
@@ -455,10 +489,13 @@
   el.input.addEventListener('input',updateComposer);el.input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});el.send.onclick=()=>sendMessage();el.voiceBtn.onclick=startVoice;el.mic.onclick=speechInput;
   $('#voiceClose').onclick=()=>endVoice(true);el.plus.onclick=()=>el.attachMenu.classList.toggle('hidden');
   el.modelPickerBtn.onclick=e=>{e.stopPropagation();toggleModelMenu();};
-  el.modelMenu.addEventListener('click',e=>{const m=e.target.closest('[data-model]');if(m){selectModel(m.dataset.model);}});
-  const reasoningSlider=$('#reasoningSlider');
-  reasoningSlider?.addEventListener('input',()=>{const levels=['Low','Medium','High','Very high'];selectReasoning(levels[Number(reasoningSlider.value)]||'Medium',true);});
-  reasoningSlider?.addEventListener('change',()=>{const names=['Низький','Середній','Високий','Дуже високий'];notify(`Рівень міркування: ${names[Number(reasoningSlider.value)]||'Середній'}`);});
+  el.modelMenu.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const act=b.dataset.act;
+    if(b.dataset.model){prefs.selectedModel=b.dataset.model;savePrefs();menuView='effort';renderPill();renderModelMenu();}
+    else if(act==='list'){menuView='list';renderModelMenu();}
+    else if(act==='fast'){prefs.fastMode=!prefs.fastMode;savePrefs();renderPill();renderModelMenu();}
+    else if(act==='reset'){prefs.fastMode=false;setEffort(0);renderModelMenu();}
+    else if(act==='max')setEffort(5);});
+  el.modelMenu.addEventListener('input',e=>{if(e.target.id==='mmRange')setEffort(Number(e.target.value));});
   document.addEventListener('click',e=>{if(!el.modelPicker.contains(e.target))toggleModelMenu(false);});
   $('#composer').addEventListener('click',e=>{
     if(e.target.closest('button, .model-picker, .attachment-preview, input'))return;
@@ -492,7 +529,7 @@
   $$('.primary-nav [data-panel]').forEach(b=>b.onclick=()=>{closeSidebar();openSection(b.dataset.panel);});
   $('#sectionMenu').onclick=openSidebar;$('#sectionNewChat').onclick=newChat;$('#advancedSettings').onclick=()=>settingDetail('Керування даними');
   $$('[data-config]').forEach(b=>b.onclick=()=>settingDetail(b.dataset.config));$$('[data-setting]').forEach(b=>b.onclick=()=>settingDetail(b.dataset.setting));
-  $('#promoUpgrade').onclick=openUpgrade;$('#settingsInfo').onclick=()=>showModal('Про FakeCopyGPT','FakeCopyGPT — незалежний інтерфейс. Платежі, синхронізація та зовнішні облікові записи потребують окремого підключення.','Зрозуміло');
+  $('#promoUpgrade').onclick=openUpgrade;$('#settingsInfo').onclick=()=>showModal('Про ChatGPT','ChatGPT — незалежний демо-інтерфейс, не пов’язаний з OpenAI. Платежі, синхронізація та зовнішні облікові записи потребують окремого підключення.','Зрозуміло');
   $('#settingsClose').onclick=()=>el.settings.classList.add('hidden');
   $('#logoutBtn').onclick=()=>openModal('Вийти з профілю?','<p>Завершити сеанс і очистити локальний профіль?</p><div class="modal-actions"><button class="secondary-action" data-action="close-modal">Скасувати</button><button class="modal-action danger-button" data-action="reset-local-profile">Вийти</button></div>');
 
@@ -517,7 +554,7 @@
   });
   $('#searchClose').onclick=()=>{el.search.classList.add('hidden');el.searchInput.value='';searchChats('');};
   $('#modalClose').onclick=()=>el.modal.classList.add('hidden');el.modal.addEventListener('click',e=>{if(e.target===el.modal)el.modal.classList.add('hidden');});
-  $('#tempLearn').onclick=()=>showModal('Тимчасовий чат','Повідомлення цього режиму не додаються до історії FakeCopyGPT. Вони залишаються лише у поточній відкритій вкладці.');
+  $('#tempLearn').onclick=()=>showModal('Тимчасовий чат','Повідомлення цього режиму не додаються до історії ChatGPT. Вони залишаються лише у поточній відкритій вкладці.');
   $('#personalizedBtn').onclick=()=>{prefs.temporaryPersonalized=!prefs.temporaryPersonalized;savePrefs();$('#personalizedBtn').innerHTML=`${prefs.temporaryPersonalized?'Персоналізований':'Без персоналізації'} ${icon('chevron')}`;notify(prefs.temporaryPersonalized?'Персоналізацію ввімкнено':'Персоналізацію вимкнено');};
 
   // Modal click delegation handles forms, toggles, upgrades, confirmations and chat actions.
@@ -550,10 +587,10 @@
     else if(a==='reset-local-profile'){chats=[];tasks=[];files=[];activeId=null;prefs={...defaults,connected:{},plugins:{...defaults.plugins}};save(KEY.chats,chats);save(KEY.tasks,tasks);save(KEY.files,files);savePrefs();renderRecent();renderTasks();renderLibrary();newChat();el.modal.classList.add('hidden');el.settings.classList.add('hidden');notify('Локальний профіль скинуто');}
     else if(a==='clear-library'){files=[];save(KEY.files,files);renderLibrary();el.modal.classList.add('hidden');notify('Бібліотеку очищено');}
     else if(a==='clear-tasks'){tasks=[];save(KEY.tasks,tasks);renderTasks();el.modal.classList.add('hidden');notify('Усі завдання видалено');}
-    else if(a==='export-data'){downloadJson('fakecopygpt-data.json',{chats,tasks,files,preferences:prefs});}
+    else if(a==='export-data'){downloadJson('chatgpt-data.json',{chats,tasks,files,preferences:prefs});}
     else if(a==='clear-chats-confirm')openModal('Видалити всі чати?','<p>Цю дію не можна скасувати. Усі розмови буде видалено з цього браузера.</p><div class="modal-actions"><button class="secondary-action" data-action="close-modal">Скасувати</button><button class="modal-action danger-button" data-action="confirm-clear-chats">Видалити все</button></div>');
     else if(a==='confirm-clear-chats'){chats=[];activeId=null;save(KEY.chats,chats);renderRecent();newChat();settingDetail('Керування даними');notify('Історію чатів видалено');}
-    else if(a==='export-all')downloadJson('fakecopygpt-chats.json',chats);
+    else if(a==='export-all')downloadJson('chatgpt-chats.json',chats);
     else if(a==='open-search'){el.modal.classList.add('hidden');openSearch();}
   });
   el.modalContent.addEventListener('change',e=>{const s=e.target.closest('[data-pref-select]');if(!s)return;prefs[s.dataset.prefSelect]=s.value;savePrefs();notify('Налаштування збережено');});

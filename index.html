@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#000000" />
-  <meta name="description" content="FakeCopyGPT — чат-інтерфейс зі збереженням історії та налаштувань." />
-  <title>FakeCopyGPT</title>
+  <meta name="description" content="ChatGPT — чат-інтерфейс зі збереженням історії та налаштувань." />
+  <title>ChatGPT</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -89,11 +89,10 @@
         </div>
       </section>
 
-      <section class="voice-state hidden" id="voiceState">
-        <div class="voice-orb"><div class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-        <h2>Голосовий чат</h2>
-        <p>Слухаю тебе. Говори, коли будеш готовий.</p>
-        <button class="round-btn voice-close" id="voiceClose" aria-label="Закрити голосовий чат"><svg class="icon"><use href="#i-close"/></svg></button>
+      <section class="vm hidden" id="voiceState" role="dialog" aria-label="Голосовий чат">
+        <button type="button" class="vm-orb" id="voiceOrb" aria-label="Надіслати або перервати"></button>
+        <h2 id="voiceTitle">Слухаю</h2><p id="voiceCaption" aria-live="polite"></p>
+        <div class="vm-controls"><button type="button" id="voiceMute" aria-label="Вимкнути мікрофон" aria-pressed="false"><svg class="icon"><use href="#i-mic"/></svg></button><button type="button" id="voiceClose" aria-label="Закрити голосовий чат"><svg class="icon"><use href="#i-close"/></svg></button></div>
       </section>
     </main>
 
@@ -105,28 +104,19 @@
       </div>
       <div class="composer" id="composer" role="group" aria-label="Поле повідомлення">
         <div class="attachment-preview hidden" id="attachmentPreview" aria-label="Вкладені файли"></div>
+        <div class="dictate hidden" id="dictateBar"><button type="button" id="dictateCancel" aria-label="Скасувати">✕</button><div><div class="dictate-wave" id="dictateWave"></div><span id="dictateText"></span></div><button type="button" id="dictateOk" aria-label="Вставити текст">✓</button></div>
         <button class="composer-plus" id="plusBtn" type="button" aria-label="Додати"><svg class="icon"><use href="#i-plus"/></svg></button>
         <div class="model-picker hidden" id="modelPicker">
           <button class="model-picker-trigger" id="modelPickerBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="modelPickerLabel">Авто</span><svg class="icon"><use href="#i-chevron"/></svg></button>
-          <div class="model-menu hidden" id="modelMenu">
-            <div class="model-menu-heading">Модель</div>
-            <button class="model-choice selected" data-model="GPT6" type="button"><span><strong>GPT-6</strong><small>Найновіша модель</small></span><svg class="icon"><use href="#i-check"/></svg></button>
-            <button class="model-choice" data-model="GPT56" type="button"><span><strong>GPT-5.6</strong><small>Попереднє покоління</small></span><svg class="icon"><use href="#i-check"/></svg></button>
-            <div class="model-menu-divider"></div>
-            <div class="reasoning-control hidden" id="reasoningControl">
-              <div class="reasoning-label-row"><span>Рівень міркування</span><strong id="reasoningValue">Середній</strong></div>
-              <input id="reasoningSlider" class="reasoning-slider" type="range" min="0" max="3" step="1" value="1" aria-label="Рівень міркування" />
-              <div class="reasoning-scale"><span>Низький</span><span>Середній</span><span>Високий</span><span>Дуже високий</span></div>
-            </div>
-          </div>
+          <div class="model-menu hidden" id="modelMenu"></div>
         </div>
-        <textarea id="messageInput" rows="1" placeholder="Запитати FakeCopyGPT" aria-label="Повідомлення"></textarea>
+        <textarea id="messageInput" rows="1" placeholder="Запитати ChatGPT" aria-label="Повідомлення"></textarea>
         <button class="mic-btn" id="micBtn" type="button" aria-label="Голосове введення"><svg class="icon"><use href="#i-mic"/></svg></button>
         <button class="voice-btn" id="voiceBtn" type="button" aria-label="Почати голосовий чат"><svg class="icon"><use href="#i-wave"/></svg></button>
         <button class="send-btn hidden" id="sendBtn" type="button" aria-label="Надіслати"><svg class="icon"><use href="#i-send"/></svg></button>
       </div>
       <div class="disclaimer">
-        <span>FakeCopyGPT може помилятися, адже це штучний інтелект.</span>
+        <span>ChatGPT може помилятися, адже це штучний інтелект.</span>
       </div>
       <input type="file" id="fileInput" hidden multiple />
     </footer>
@@ -135,7 +125,7 @@
 
     <aside class="sidebar" id="sidebar" aria-label="Бокове меню">
       <div class="sidebar-head">
-        <strong>FakeCopyGPT</strong>
+        <strong>ChatGPT</strong>
         <button class="round-btn small-round" id="sidebarSearch" aria-label="Пошук"><svg class="icon"><use href="#i-search"/></svg></button>
       </div>
       <nav class="primary-nav">
@@ -234,7 +224,7 @@
       <div class="section-page hidden" id="configurePage" data-page="configure">
         <div class="section-content configure-content">
           <div class="settings-list-group">
-            <button class="config-row" data-config="Плагіни" data-detail="Керуйте підключеними сервісами та розширеннями FakeCopyGPT."><span class="config-icon plugin"><svg class="icon"><use href="#i-plugin"/></svg></span><b>Плагіни</b><span class="config-value">Додано 1</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Плагіни" data-detail="Керуйте підключеними сервісами та розширеннями ChatGPT."><span class="config-icon plugin"><svg class="icon"><use href="#i-plugin"/></svg></span><b>Плагіни</b><span class="config-value">Додано 1</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
             <button class="config-row" data-config="Пам’ять" data-detail="Переглядайте збережені вподобання та керуйте пам’яттю асистента."><span class="config-icon memory"><svg class="icon"><use href="#i-book"/></svg></span><b>Пам’ять</b><span class="config-value">6 з тому</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
             <button class="config-row multiline" data-config="Стиль спілкування" data-detail="Оберіть стиль і тон відповідей асистента."><span class="config-icon style"><svg class="icon"><use href="#i-bulb"/></svg></span><b>Стиль спілкування</b><span class="config-value">Стандартно</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
           </div>
@@ -261,7 +251,7 @@
       </div>
       <div class="settings-scroll">
         <div class="promo-card">
-          <h3>Отримуйте більше з FakeCopyGPT</h3>
+          <h3>Отримуйте більше з ChatGPT</h3>
           <p>Отримайте вищі ліміти й доступ до розширених функцій.</p>
           <button id="promoUpgrade">Підвищити рівень</button>
         </div>
@@ -271,7 +261,7 @@
           </button>
           <button class="setting-row add-account" data-setting="Додати обліковий запис"><svg class="icon"><use href="#i-plus"/></svg><b>Додати обліковий запис</b></button>
         </div>
-        <button class="setting-card personal-card" data-setting="Персоналізація FakeCopyGPT"><svg class="icon"><use href="#i-sliders"/></svg><span class="setting-main"><b>Персоналізація FakeCopyGPT</b><small>Стиль спілкування, пам’ять, плагіни тощо</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+        <button class="setting-card personal-card" data-setting="Персоналізація ChatGPT"><svg class="icon"><use href="#i-sliders"/></svg><span class="setting-main"><b>Персоналізація ChatGPT</b><small>Стиль спілкування, пам’ять, плагіни тощо</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
         <div class="settings-group">
           <button class="setting-row" data-setting="Загальні"><svg class="icon"><use href="#i-settings-gear"/></svg><b>Загальні</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
           <button class="setting-row" data-setting="Сповіщення"><svg class="icon"><use href="#i-bell"/></svg><b>Сповіщення</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>

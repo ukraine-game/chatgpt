@@ -1216,3 +1216,50 @@ body[data-theme="light"] .reasoning-scale { color:#777; }
   }
   .reasoning-scale { font-size:9px; letter-spacing:-.12px; }
 }
+
+/* v4: вибір моделі, диктування, голосовий чат */
+.composer{position:relative;overflow:visible!important}
+.composer>.model-picker{order:3!important;position:static!important}
+.composer>.mic-btn{order:4!important}.composer>.voice-btn,.composer>.send-btn{order:5!important}
+.composer .model-picker-trigger{white-space:nowrap;max-width:none!important;width:auto!important}
+#modelPickerLabel{max-width:none!important;overflow:visible!important}
+#modelPickerLabel em{font-style:normal;opacity:.55}
+.composer .model-menu{position:absolute!important;inset:auto 0 calc(100% + 10px) auto!important;transform:none!important;width:min(320px,100%)!important;max-height:min(440px,60vh);overflow-y:auto;padding:10px;border-radius:22px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);z-index:60}
+.model-menu button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.mm-title{padding:4px 10px 8px;color:var(--muted)}
+.mm-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 10px;border-radius:12px;text-align:left}
+.mm-item:hover,.mm-item[aria-pressed="true"]{background:var(--panel-3)!important}
+.mm-item small{display:block;color:var(--muted)}
+.mm-head{display:flex;justify-content:space-between;align-items:flex-start;text-align:center}
+.mm-head strong{display:block;font-size:18px;color:#6bb8ff}
+.mm-head>button{font-size:18px;opacity:.6}.mm-head>button[aria-pressed="true"]{opacity:1;color:#ffd54a}
+.mm-warn{visibility:hidden;text-align:center;color:var(--muted);margin:6px 0}
+.model-menu[data-effort="5"] strong{color:#9b7bff}.model-menu[data-effort="5"] .mm-warn{visibility:visible}
+.mm-row{display:flex;gap:10px;align-items:center}
+.mm-row>button{width:38px;height:38px;border-radius:50%;background:#fff!important;color:#222!important;font-size:22px}
+#mmRange{flex:1;min-width:0;height:34px;appearance:none;-webkit-appearance:none;border-radius:99px;cursor:pointer;
+ background:radial-gradient(circle,#fff8 2px,transparent 3px) 0 0/20% 100%,linear-gradient(90deg,#1769e8,#a98ae0) 0 0/calc(34px + (100% - 34px)*var(--p)) 100% no-repeat,#4446}
+#mmRange::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0006}
+#mmRange::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:#fff}
+.dictate{position:absolute;inset:0;z-index:20;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:inherit;background:var(--panel)}
+.dictate>div{flex:1;min-width:0;text-align:center}
+.dictate span{display:block;overflow:hidden;white-space:nowrap;direction:rtl;font-size:13px;color:var(--muted)}
+.dictate button{width:36px;height:36px;flex:none;border:0;border-radius:50%;background:var(--panel-3);color:var(--text);font-size:18px;cursor:pointer}
+.dictate #dictateOk{background:var(--text);color:var(--panel)}
+.dictate-wave{display:flex;justify-content:center;align-items:center;gap:3px;height:28px}
+.dictate-wave i{width:3px;height:6px;border-radius:3px;background:var(--text);animation:wv .9s ease-in-out infinite alternate}
+.dictate-wave i:nth-child(3n){animation-delay:.3s}.dictate-wave i:nth-child(3n+1){animation-delay:.6s}
+.dictate-wave.live i{animation:none}
+@keyframes wv{to{height:20px}}
+.vm{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:var(--bg);color:var(--text);text-align:center}
+.vm-orb{width:190px;height:190px;border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 28%,#fff,#9fd2ff 35%,#2f7df6 75%);animation:orb 3s ease-in-out infinite alternate}
+.vm[data-state="listening"] .vm-orb{animation-duration:1.2s}
+.vm[data-state="speaking"] .vm-orb{animation-duration:.45s}
+.vm[data-state="idle"] .vm-orb{animation:none;filter:grayscale(1)}
+.vm p{max-width:560px;min-height:3em;max-height:30vh;overflow:auto;color:var(--muted)}
+.vm-controls{display:flex;gap:28px;margin-top:20px}
+.vm-controls button{width:60px;height:60px;border-radius:50%;border:0;background:var(--panel-3);color:var(--text);cursor:pointer}
+.vm-controls button[aria-pressed="true"]{background:var(--red);color:#fff}
+@keyframes orb{to{transform:scale(1.09)}}
+@media(max-width:559px){#modelPickerLabel{font-size:0}#modelPickerLabel b{font-size:12px}#modelPickerLabel em{display:none}}
+@media(prefers-reduced-motion:reduce){.vm-orb,.dictate-wave i{animation:none!important}}
