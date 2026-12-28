@@ -1263,3 +1263,52 @@ body[data-theme="light"] .reasoning-scale { color:#777; }
 @keyframes orb{to{transform:scale(1.09)}}
 @media(max-width:559px){#modelPickerLabel{font-size:0}#modelPickerLabel b{font-size:12px}#modelPickerLabel em{display:none}}
 @media(prefers-reduced-motion:reduce){.vm-orb,.dictate-wave i{animation:none!important}}
+
+/* v5 */
+#composer.is-typing{flex-wrap:wrap!important;align-content:flex-end;height:auto;max-height:none;border-radius:26px;padding:10px 10px 8px}
+#composer.is-typing>#messageInput{order:0!important;flex:1 0 100%!important;width:100%!important;max-height:160px}
+#composer.is-typing>.composer-plus{order:1!important;margin-right:auto}
+#composer.is-typing>.attachment-preview{order:-1;flex-basis:100%}
+#mmRange{touch-action:none}.model-menu strong{transition:color .3s}
+.has-scr>:not(#scr){display:none!important}
+#sidebar{z-index:40}
+#scr{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);color:var(--text);text-align:left}
+#scr button,#scr input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#scr header{display:grid;grid-template-columns:100px 1fr 100px;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+#scr h1{font-size:18px;text-align:center;margin:0}
+#scr header nav{display:flex;justify-content:flex-end;gap:6px}
+#scr header button{width:46px;height:46px;border-radius:50%;background:var(--panel);font-size:22px}
+#scr main{flex:1;overflow-y:auto;padding:8px 16px 24px}
+#scr main>*{max-width:720px;margin-left:auto;margin-right:auto}
+#scr h2{font-size:28px;text-align:center;margin-top:8px;margin-bottom:28px}
+#scr h3{margin-top:22px;margin-bottom:10px}
+#scr footer{padding:0 24px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.s-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;padding:8px 14px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line)}
+.s-bar input{flex:1;min-width:0;padding:8px 0;outline:0;cursor:text!important}
+.s-bar button.on{color:var(--red)!important}
+#scr .s-send{width:36px;height:36px;border-radius:50%;background:var(--text);color:var(--bg)}
+.s-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
+#scr .s-tabs button{padding:10px 18px;border-radius:99px;white-space:nowrap;opacity:.65}
+#scr .s-tabs button.on{background:var(--panel-3);opacity:1}
+.s-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+#scr .s-card{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden}
+.s-card i{font-size:64px;font-style:normal}
+.s-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s-card b{position:absolute;left:14px;right:10px;bottom:14px;text-align:left;color:#fff;text-shadow:0 1px 5px #000a}
+#scr .s-row,.s-group button{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;text-align:left}
+#scr .s-row{margin-bottom:12px;border-radius:24px;background:var(--panel)}
+.s-row b,.s-group b{flex:1;font-weight:500}
+#scr .s-fab{margin-left:auto;padding:14px 24px;border-radius:99px;background:#3f7cf4;color:#fff;font-weight:600}
+.s-item{display:flex;align-items:center;gap:14px;padding:10px 0}
+.s-item[hidden]{display:none}
+.s-item div{flex:1;min-width:0;overflow-wrap:anywhere}.s-item small{display:block;opacity:.6}
+.s-item button{width:32px;height:32px;font-size:20px!important}
+.s-ico{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:13px;background:var(--panel);font-size:20px;font-weight:700}
+.s-inst{display:flex;gap:10px;flex-wrap:wrap}
+.s-group{background:var(--panel);border-radius:24px;overflow:hidden;margin-bottom:20px}
+.s-group button+button{border-top:1px solid var(--line)!important}
+.s-group em{font-style:normal;opacity:.65}.s-group u{text-decoration:none;color:var(--blue)}
+.s-empty,.s-remote{text-align:center;padding-top:18vh}.s-empty p{opacity:.65}
+.s-remote{padding-top:2vh}.s-empty i,.s-remote i{font-size:52px;font-style:normal}
+#scr .s-white,#scr .s-line{display:block;margin:12px auto;padding:14px 26px;border-radius:99px;font-weight:600}
+#scr .s-white{background:var(--text);color:var(--bg)}#scr .s-line{border:1px solid var(--line)}

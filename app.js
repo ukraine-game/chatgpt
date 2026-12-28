@@ -58,15 +58,10 @@
   function closeSidebar() { el.sidebar.classList.remove('open'); el.scrim.classList.add('hidden'); }
   function closeOverlays() { if(dictation)endDictation(false); closeSidebar(); el.settings.classList.add('hidden'); el.search.classList.add('hidden'); el.attachMenu.classList.add('hidden'); el.modal.classList.add('hidden'); }
   function openSidebar() { closeOverlays(); el.sidebar.classList.add('open'); el.scrim.classList.remove('hidden'); }
-  function backToChat() { currentPage = null; el.section.classList.add('hidden'); el.topbar.classList.remove('hidden'); el.composerArea.classList.remove('hidden'); }
+  function backToChat() { ui.rec?.stop();ui.rec=null; currentPage = null; el.section.classList.add('hidden'); el.topbar.classList.remove('hidden'); el.composerArea.classList.remove('hidden'); }
   function openSection(page) {
     stopSpeech(); closeOverlays(); if (voiceMode) endVoice(false); currentPage = page;
-    el.section.classList.remove('hidden'); el.topbar.classList.add('hidden'); el.composerArea.classList.add('hidden');
-    $$('.section-page').forEach(node => node.classList.toggle('hidden', node.dataset.page !== page));
-    el.sectionTitle.textContent = ({images:'Зображення',tasks:'Завдання',library:'Бібліотека',explore:'Ознайомитися',configure:'Налаштувати'})[page] || 'ChatGPT';
-    if (page === 'images') setTimeout(() => el.imagePrompt?.focus({preventScroll:true}), 50);
-    if (page === 'explore') $('#exploreSearch').value = '';
-    if (page === 'tasks') renderTasks(); if (page === 'library') renderLibrary(); if (page === 'configure') updateConfigValues();
+    el.section.classList.remove('hidden'); el.topbar.classList.add('hidden'); el.composerArea.classList.add('hidden'); showScreen(page);
   }
   function openSettings() { closeOverlays(); el.settings.classList.remove('hidden'); }
   function openSearch() { closeOverlays(); el.search.classList.remove('hidden'); el.searchInput.value=''; searchChats(''); setTimeout(() => el.searchInput.focus(),70); }
@@ -88,6 +83,7 @@
     $('#temporaryBtn').onclick=toggleTemporary;
   }
   function updateComposer() {
+    const box=$('#composer'),before=box.offsetHeight;
     const has=!!el.input.value.trim();
     const hasAttachments=pendingAttachments.length>0;
     const canSend=has||hasAttachments;
@@ -102,6 +98,7 @@
     el.input.placeholder=temporary?'Тимчасовий чат':(innerWidth<560?'Запитати':'Запитати ChatGPT');
     el.modelPicker.classList.remove('hidden');renderPill();
     renderAttachmentPreview();
+    const after=box.offsetHeight;if(before&&after!==before)box.animate([{height:before+'px'},{height:after+'px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
   }
   function renderAttachmentPreview(){
     const host=el.attachmentPreview;if(!host)return;
@@ -141,9 +138,10 @@
     m.dataset.effort=i;
     m.innerHTML=menuView==='list'
       ?`<div class="mm-title">Вибрати модель</div><button type="button" class="mm-item mm-default" data-model="${MODELS[0]}"><span>За замовчуванням<small>Рекомендований набір моделей</small></span></button>`+MODELS.map(n=>`<button type="button" class="mm-item" data-model="${n}" aria-pressed="${n===prefs.selectedModel}"><span>${n}</span>${n===prefs.selectedModel?'<b>✓</b>':''}</button>`).join('')
-      :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">⚡</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">↺</button></div><p class="mm-warn">Швидше витрачає ліміт</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="1" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">∞</button></div>`;
+      :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">⚡</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">↺</button></div><p class="mm-warn">Швидше витрачає ліміт</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="0.001" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">∞</button></div>`;
   }
-  function setEffort(i){prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r){r.value=i;r.style.setProperty('--p',i/5);}}
+  function glide(r,to){const from=Number(r.value),t0=performance.now();cancelAnimationFrame(r.raf);(function step(now){const k=Math.min(1,Math.max(0,(now-t0)/180)),v=from+(to-from)*(1-Math.pow(1-k,3));r.value=v;r.style.setProperty('--p',v/5);if(k<1)r.raf=requestAnimationFrame(step);})(t0);}
+  function setEffort(i,drag){prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r&&!drag)glide(r,i);}
   function newChat() {
     stopSpeech();
     if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder='Запитати ChatGPT';
@@ -495,7 +493,9 @@
     else if(act==='fast'){prefs.fastMode=!prefs.fastMode;savePrefs();renderPill();renderModelMenu();}
     else if(act==='reset'){prefs.fastMode=false;setEffort(0);renderModelMenu();}
     else if(act==='max')setEffort(5);});
-  el.modelMenu.addEventListener('input',e=>{if(e.target.id==='mmRange')setEffort(Number(e.target.value));});
+  el.modelMenu.addEventListener('input',e=>{if(e.target.id!=='mmRange')return;const r=e.target;cancelAnimationFrame(r.raf);r.style.setProperty('--p',r.value/5);setEffort(Math.round(r.value),true);});
+  el.modelMenu.addEventListener('change',e=>{if(e.target.id==='mmRange')glide(e.target,effortIndex());});
+  el.modelMenu.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(e.target.id==='mmRange'&&d){e.preventDefault();setEffort(Math.min(5,Math.max(0,effortIndex()+d)));}});
   document.addEventListener('click',e=>{if(!el.modelPicker.contains(e.target))toggleModelMenu(false);});
   $('#composer').addEventListener('click',e=>{
     if(e.target.closest('button, .model-picker, .attachment-preview, input'))return;
@@ -598,5 +598,69 @@
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOverlays();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}});
   window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(prefs.theme==='system')syncPrefs();});
+  // Сторінки (v5)
+  const scr=document.createElement('div');scr.id='scr';el.section.appendChild(scr);
+  const PJ='fakecopygpt.projects', ui={img:'pop',lib:'all',q:''};
+  const cards=[['anime-gif','GIF-реакція','😍','#f7b267,#3b6fd8'],['top-view','Вид із висоти','🐶','#8cbf3f,#2f6b1d'],['tin','Колекційна бляшанка','🧰','#c3d8bb,#7e9c78'],['eighties','Повернення у 80-ті','🕶️','#c98ba0,#54688a'],['caricature','Карикатура','🎨','#76aef0,#d99a6c'],['sketch','Ескіз','🌼','#f4f4f4,#bdbdbd'],['stickers','Стікери','🐈‍⬛','#ffd966,#e06a2c'],['booth','Фотобудка','📸','#999,#222'],['y2k','Цифровик із нульових','🎧','#f5a3c7,#8b9bb4'],['anime','Аніме','😉','#4b5da8,#1d2444'],['seventies','Портрет у стилі 70-х','🌴','#d9a066,#7a4a2a'],['impression','Імпресіоністична картина','🌅','#f6a65a,#4677b8']];
+  const ideas='🃏Допоможи мені вивчити мову|🎬Порадь, що подивитися|🧹Допоможи мені навести лад удома|🏋️Сплануй тренування відповідно до моїх цілей|📗Склади мій місячний бюджет|📰Тримай мене в курсі новин|👕Ідеї образів із речей мого гардероба|📘Знайди мені нову улюблену книжку|🎉Знайди мені щось цікаве на вихідні|📖Знайди мені щось почитати на вихідні|🎁Допоможи завчасно готуватися до днів народження|🔍Знайди нові дослідження, варті моєї уваги|🎟️Шукай концерти, на які мені хотілося б піти|🏷️Шукай знижки в моїх улюблених магазинах|🍲Сплануй мені вечері на тиждень|☀️Допоможи планувати з урахуванням погоди|📈Тримай мене в курсі подій у моїй галузі'.split('|');
+  const plug=[['Популярні','Google Drive:Файли, документи й таблиці|Google Calendar:Події календаря|Gmail:Читання й керування поштою|Outlook Email:Сортування вхідних'],['Нові й варті уваги','Shop:Покупки в магазинах|iCloud Mail:Пошта iCloud|iCloud Calendar:Події iCloud|ElevenLabs:Голосові агенти й медіа'],['Малий бізнес','Dropbox:Пошук і створення файлів|HubSpot:Аналітика клієнтів|Stripe:Приймання платежів|Canva:Редаговані дизайни']];
+  const names={images:'Зображення',tasks:'',library:'Бібліотека',configure:'Налаштувати',projects:'Проєкти',plugins:'Плагіни',remote:''};
+  const btn=(act,txt,cls='',v='')=>`<button type="button" class="${cls}" data-s="${act}" data-v="${esc(v)}">${txt}</button>`;
+  const tabs=(key,list)=>`<div class="s-tabs">${list.map(([v,t])=>btn('tab-'+key,t,ui[key]===v?'on':'',v)).join('')}</div>`;
+  const find=ph=>`<label class="s-bar">🔍<input id="sFind" placeholder="${ph}" aria-label="${ph}"></label>`;
+  const ago=t=>{const m=Math.round((Date.now()-new Date(t||Date.now()))/60000);return m<1?'щойно':m<60?`${m} хв тому`:m<1440?`${Math.round(m/60)} год тому`:`${Math.round(m/1440)} дн. тому`;};
+  const newId=()=>`id-${Date.now()}`;
+  function pageBody(p){
+    const added=prefs.installed||[];
+    if(p==='images')return tabs('img',[['pop','Популярні'],['tpl','Templates']])+`<div class="s-grid">${(ui.img==='pop'?cards:[...cards].reverse()).map(([f,t,e,g])=>btn('card',`<i>${e}</i><img src="img/${f}.jpg" alt="" onerror="this.remove()"><b>${t}</b>`,'s-card" style="background:linear-gradient(160deg,'+g+')',t)).join('')}</div>`;
+    if(p==='tasks')return `<h2>Доручайте ChatGPT постійні завдання</h2>${tasks.map(t=>`<div class="s-row"><span>✅</span><b>${esc(t.title)}</b>${btn('deltask','✕','',t.id)}</div>`).join('')}${ideas.map(s=>{const e=[...new Intl.Segmenter().segment(s)][0].segment,t=s.slice(e.length);return btn('task',`<span>${e}</span><b>${t}</b>`,'s-row',t)}).join('')}`;
+    if(p==='library'){const list=files.filter(f=>ui.lib==='all'||(ui.lib==='fav'?f.fav:String(f.type).startsWith('image')));
+      return tabs('lib',[['all','Рекомендоване'],['fav','Обране'],['img','Зображення']])+(list.map(f=>`<div class="s-item" data-q><span class="s-ico">📄</span><div><b>${esc(f.name)}</b><small>${ago(f.added||f.created||f.updated)}</small></div>${btn('fav',f.fav?'★':'☆','',f.id)}${btn('delfile','✕','',f.id)}</div>`).join('')||'<p class="s-empty">Тут поки порожньо. Додай файл кнопкою +.</p>');}
+    if(p==='configure'){const row=(e,t,v,a)=>btn(a,`<span>${e}</span><b>${t}</b><em>${v} ›</em>`,'',t);const link=(e,t)=>row(e,t,'<u>Підключити</u>','demo');
+      return `<div class="s-group">${row('🔌','Плагіни',`Додано ${added.length}`,'plugins')}${row('📖','Пам’ять',prefs.memoryEnabled?'Увімкнено':'Вимкнено','memory')}${row('💬','Стиль спілкування',prefs.tone||'Стандартно','tone')}</div><div class="s-group">${link('✉️','Електронна пошта')}${link('📅','Календар')}${link('👤','Контакти')}${link('⏰','Нагадування')}${row('🔒','Паролі','Збережених: 0','demo')}</div><div class="s-group">${row('📍','Місцезнаходження',prefs.geo||'Вимкнено','geo')}</div>`;}
+    if(p==='projects'){const ps=read(PJ,[]);return (ps.map(x=>`<div class="s-item" data-q><span class="s-ico">📁</span><div><b>${esc(x.name)}</b></div>${btn('delproject','✕','',x.id)}</div>`).join('')||`<div class="s-empty"><i>📁</i><h3>Почніть свій перший проєкт</h3><p>Проєкти допомагають зібрати чати, файли й інструменти в одному місці</p>${btn('project','Новий проєкт','s-white')}</div>`);}
+    if(p==='plugins'){const tile=n=>`<span class="s-ico" style="background:hsl(${[...n].reduce((s,c)=>s+c.charCodeAt(0)*7,0)%360} 55% 42%)">${n[0]}</span>`;
+      return `<h3>Встановлені ›</h3><div class="s-inst">${added.map(tile).join('')||'<small>Ще нічого не додано</small>'}</div>`+plug.map(([h,l])=>`<h3>${h} ›</h3>${l.split('|').map(x=>{const [n,d]=x.split(':');return `<div class="s-item" data-q>${tile(n)}<div><b>${n}</b><small>${d}</small></div>${btn('plug',added.includes(n)?'✓':'+','s-add',n)}</div>`}).join('')}`).join('');}
+    return `<div class="s-remote"><i>💻</i><h2>Налаштування Remote</h2><p>Користуйтеся можливостями ChatGPT для комп’ютера в дорозі.</p><p>🖥️ Керуйте застосунком на комп’ютері, щоб створювати програми й виконувати більші завдання.</p><p>✨ Щоб почати, увійдіть на комп’ютері у свій обліковий запис${prefs.profileEmail?` (${esc(prefs.profileEmail)})`:''}.</p>${btn('demo','На комп’ютері вже виконано вхід','s-white')}${btn('demo','Надіслати посилання для завантаження','s-line')}</div>`;
+  }
+  function showScreen(p){
+    ui.rec?.stop();ui.rec=null;
+    if(!(p in names))p='configure';
+    scr.dataset.p=p;el.section.classList.add('has-scr');el.scrim.style.zIndex=39;
+    scr.style.left=innerWidth>=900?Math.max(0,el.sidebar.getBoundingClientRect().right)+'px':'0';
+    const right={library:btn('upload','+')+btn('clearfav','⋯'),projects:btn('project','+'),plugins:btn('configure','⚙')}[p]||'';
+    const foot={images:`<div class="s-bar">${btn('upload','📎')}<input id="sPrompt" placeholder="Опишіть зображення" aria-label="Опис зображення">${btn('mic','🎙')}${btn('send','↑','s-send')}</div>`,tasks:btn('newtask','Нове завдання','s-fab'),library:find('Пошук'),projects:find('Пошук проєктів'),plugins:find('Пошук плагінів')}[p]||'';
+    scr.innerHTML=`<header>${p==='remote'?btn('close','✕'):btn('menu','☰')}<h1>${names[p]}</h1><nav>${right}</nav></header><main>${pageBody(p)}</main><footer>${foot}</footer>`;
+  }
+  const redraw=()=>{const y=scr.querySelector('main')?.scrollTop;showScreen(scr.dataset.p);scr.querySelector('main').scrollTop=y;};
+  function ask(label,save_){const f=scr.querySelector('footer');f.innerHTML=`<div class="s-bar"><input id="sNew" placeholder="${label}" aria-label="${label}">${btn('ok','✓','s-send')}</div>`;const i=$('#sNew');i.focus();ui.ok=()=>{const v=i.value.trim();if(v){save_(v);redraw();}else redraw();};}
+  const addTask=t=>{tasks.unshift({id:newId(),title:t,created:Date.now()});save(KEY.tasks,tasks);};
+  const cycle=(k,l)=>{prefs[k]=l[(l.indexOf(prefs[k]||l[0])+1)%l.length];savePrefs();redraw();};
+  const picker=Object.assign(document.createElement('input'),{type:'file',multiple:true});
+  picker.onchange=()=>{[...picker.files].forEach((f,i)=>files.unshift({id:newId()+i,name:f.name,type:f.type,size:f.size,added:Date.now()}));save(KEY.files,files);picker.value='';if(scr.dataset.p==='library')redraw();else notify('Файл додано в Бібліотеку');};
+  scr.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();const a=b.dataset.s,v=b.dataset.v;
+    if(a.startsWith('tab-')){ui[a.slice(4)]=v;redraw();}
+    else if(a==='menu')openSidebar();else if(a==='close')backToChat();
+    else if(a==='plugins'||a==='configure')showScreen(a);
+    else if(a==='card')sendImagePrompt(v);else if(a==='send')sendImagePrompt($('#sPrompt').value||' ');
+    else if(a==='mic'){if(ui.rec){ui.rec.stop();ui.rec=null;b.classList.remove('on');}else{b.classList.add('on');ui.rec=listen(t=>{const i=$('#sPrompt');if(i)i.value=t;},m=>{notify(m);ui.rec=null;b.classList.remove('on');});}}
+    else if(a==='upload')picker.click();
+    else if(a==='task'){addTask(v);notify('Завдання додано');redraw();}
+    else if(a==='newtask')ask('Що треба робити?',addTask);
+    else if(a==='project')ask('Назва проєкту',n=>save(PJ,[{id:newId(),name:n},...read(PJ,[])]));
+    else if(a==='ok')ui.ok?.();
+    else if(a==='deltask'){tasks=tasks.filter(x=>x.id!==v);save(KEY.tasks,tasks);redraw();}
+    else if(a==='delfile'){files=files.filter(x=>x.id!==v);save(KEY.files,files);redraw();}
+    else if(a==='delproject'){save(PJ,read(PJ,[]).filter(x=>x.id!==v));redraw();}
+    else if(a==='fav'){const f=files.find(x=>x.id===v);f.fav=!f.fav;save(KEY.files,files);redraw();}
+    else if(a==='clearfav'){ui.lib='all';redraw();}
+    else if(a==='plug'){const l=prefs.installed||[];prefs.installed=l.includes(v)?l.filter(x=>x!==v):[...l,v];savePrefs();redraw();}
+    else if(a==='memory'){prefs.memoryEnabled=!prefs.memoryEnabled;savePrefs();redraw();}
+    else if(a==='tone')cycle('tone',['Стандартно','Дружній','Стислий','Діловий']);
+    else if(a==='geo')cycle('geo',['Вимкнено','Приблизне','Точне']);
+    else notify('Демо: це підключення потребує backend');});
+  scr.addEventListener('input',e=>{if(e.target.id!=='sFind')return;const q=e.target.value.toLowerCase();scr.querySelectorAll('[data-q]').forEach(n=>n.hidden=!n.textContent.toLowerCase().includes(q));});
+  scr.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='sNew')ui.ok?.();if(e.target.id==='sPrompt')sendImagePrompt(e.target.value||' ');});
+
   syncPrefs();renderRecent();renderTasks();renderLibrary();updateConfigValues();setTopActions();updateComposer();
 })();
