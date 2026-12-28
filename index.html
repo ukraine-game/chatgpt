@@ -2,9 +2,9 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#000000" />
-  <meta name="description" content="FakeCopyGPT — навчальний макет чат-інтерфейсу." />
+  <meta name="description" content="FakeCopyGPT — чат-інтерфейс зі збереженням історії та налаштувань." />
   <title>FakeCopyGPT</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -112,7 +112,6 @@
       </div>
       <div class="disclaimer">
         <span>FakeCopyGPT може помилятися, адже це штучний інтелект.</span>
-        <span>Дизайн — фул копія інтерфейсу з наданих скриншотів.</span>
       </div>
       <input type="file" id="fileInput" hidden />
     </footer>
@@ -229,7 +228,7 @@
             <button class="config-row" data-config="Календар" data-detail="Підключіть календар, щоб переглядати події та планувати зустрічі."><span class="config-icon calendar"><svg class="icon"><use href="#i-calendar"/></svg></span><b>Календар</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
             <button class="config-row" data-config="Контакти" data-detail="Підключіть контакти для пошуку та роботи з адресною книгою."><span class="config-icon contacts"><svg class="icon"><use href="#i-account"/></svg></span><b>Контакти</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
             <button class="config-row" data-config="Нагадування" data-detail="Керуйте нагадуваннями та запланованими діями."><span class="config-icon reminders"><svg class="icon"><use href="#i-clock"/></svg></span><b>Нагадування</b><span class="config-connect">Підключити</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
-            <button class="config-row" data-config="Паролі" data-detail="Переглядайте збережені дані доступу. У цьому макеті паролі не зберігаються."><span class="config-icon passwords"><svg class="icon"><use href="#i-lock"/></svg></span><b>Паролі</b><span class="config-value">Збережених записів: 0</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+            <button class="config-row" data-config="Паролі" data-detail="Переглядайте збережені дані доступу. Збереження паролів не налаштовано."><span class="config-icon passwords"><svg class="icon"><use href="#i-lock"/></svg></span><b>Паролі</b><span class="config-value">Збережених записів: 0</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
           </div>
           <div class="settings-list-group location-group">
             <button class="config-row" data-config="Місцезнаходження" data-detail="Дозволи місцезнаходження контролюються браузером або налаштуваннями пристрою."><span class="config-icon location"><svg class="icon"><use href="#i-pin"/></svg></span><b>Місцезнаходження</b><span class="config-value">Точне</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>

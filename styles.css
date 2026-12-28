@@ -496,14 +496,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .plan-card li .icon { width: 14px; height: 14px; color: #76c69a; }
 .plan-card .plan-select { width: 100%; min-height: 36px; }
 .plan-card .plan-select:disabled { opacity: .7; cursor: default; }
-.demo-payment-note { margin: 12px 0 0 !important; color: #888 !important; font-size: 10px !important; }
+.billing-note { margin: 12px 0 0 !important; color: #888 !important; font-size: 10px !important; }
 .checkout-summary { display: grid; gap: 12px; padding: 13px; border-radius: 13px; background: #181818; }
 .checkout-summary > div { display: flex; justify-content: space-between; gap: 15px; font-size: 12px; }
 .checkout-summary span { color: #999; }
 .checkout-total { padding-top: 11px; border-top: 1px solid #383838; }
 .checkout-total strong { font-size: 15px; }
-.demo-callout { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; padding: 11px; border-radius: 12px; background: #183044; color: #cde6fa; font-size: 11px; line-height: 1.4; }
-.demo-callout .icon { width: 17px; height: 17px; flex: 0 0 auto; }
+.billing-callout { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; padding: 11px; border-radius: 12px; background: #183044; color: #cde6fa; font-size: 11px; line-height: 1.4; }
+.billing-callout .icon { width: 17px; height: 17px; flex: 0 0 auto; }
 .success-state { text-align: center; padding: 12px 2px 2px; }
 .success-state > .icon { display: inline-block; width: 40px; height: 40px; padding: 9px; margin-bottom: 8px; border-radius: 50%; color: #bdf3d0; background: #1c5135; }
 .success-state h3 { margin: 0 0 7px; font-size: 17px; }
@@ -772,12 +772,12 @@ body[data-theme="light"] .image-prompt-bar input::placeholder { color:#777; }
 .plan-card ul { gap: 6px; margin-bottom: 10px; }
 .plan-card li { font-size: 10px; }
 .plan-card .plan-select { min-height: 32px; }
-.demo-payment-note { margin-top: 9px !important; font-size: 9px !important; }
+.billing-note { margin-top: 9px !important; font-size: 9px !important; }
 .checkout-summary { gap: 9px; padding: 11px; }
 .checkout-summary > div { font-size: 11px; }
 .checkout-total { padding-top: 9px; }
 .checkout-total strong { font-size: 14px; }
-.demo-callout { margin-top: 10px; padding: 9px; font-size: 10px; }
+.billing-callout { margin-top: 10px; padding: 9px; font-size: 10px; }
 .pref-row { gap: 11px; padding: 9px 0; }
 .pref-row strong, .pref-field strong { font-size: 12px; font-weight: 500; }
 .pref-row small, .pref-field small { margin-top: 2px; font-size: 10px; }
@@ -849,3 +849,121 @@ body[data-theme="light"] .personalization-links strong { color:#222; }
 .search-section-label { margin: 10px 13px 5px; color:#8f8f8f; font-size:10px; font-weight:550; letter-spacing:.02em; text-transform:uppercase; }
 body[data-theme="light"] .search-section-label { color:#777; }
 .free-plan-action { width:100%; margin-top:9px; }
+
+
+/* v3.3 — balanced scale, prevent iOS input zoom, and responsive message actions */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+button, a { touch-action: manipulation; }
+@media (max-width: 699px) {
+  /* Safari zooms the whole page when a focused form field is below 16px. */
+  input, textarea, select, .composer textarea, .image-prompt-bar input,
+  .search-field input, .explore-search input, .pref-field input,
+  .pref-field select, .pref-field textarea, .modal-form input, .modal-form textarea {
+    font-size: 16px !important;
+  }
+  .topbar { height: 50px; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 8px; padding: 0 12px; }
+  .round-btn, .topbar .round-btn { width: 42px; height: 42px; }
+  .round-btn .icon, .top-actions .icon { width: 21px; height: 21px; }
+  .upgrade-pill { height: 41px; padding: 0 13px; gap: 7px; font-size: 15px; font-weight: 600; }
+  .upgrade-pill .icon { width: 19px; height: 19px; }
+  .topbar.in-chat { grid-template-columns: 44px minmax(0,1fr) 96px; }
+  .topbar.in-chat .top-actions, .conversation-top-actions { width: 94px; }
+  .conversation-top-actions { height: 42px; }
+  .combo-action { width: 45px; height: 40px; }
+  .main-view { padding-top: calc(70px + var(--safe-top)); padding-bottom: calc(108px + var(--safe-bottom)); }
+  .quick-actions { left: 22px; right: 17px; bottom: calc(122px + var(--safe-bottom)); gap: 17px; }
+  .quick-action { min-height: 30px; gap: 16px; font-size: clamp(15px, 4.2vw, 17px); font-weight: 500; }
+  .quick-action .icon { width: 21px; height: 21px; }
+  .composer-area { padding: 0 11px calc(7px + var(--safe-bottom)); }
+  .composer { min-height: 51px; max-height: 132px; gap: 7px; padding: 4px 5px 4px 8px; border-radius: 29px; }
+  .composer-plus { width: 33px; height: 39px; }
+  .composer-plus .icon { width: 24px; height: 24px; }
+  .composer textarea { min-height: 30px; max-height: 104px; font-size: 16px !important; line-height: 22px; font-weight: 400; }
+  .mic-btn { width: 30px; height: 37px; }
+  .mic-btn .icon { width: 22px; height: 22px; }
+  .voice-btn, .send-btn { width: 38px; height: 38px; }
+  .voice-btn .icon, .send-btn .icon { width: 22px; height: 22px; }
+  .disclaimer { max-width: 620px; margin-top: 5px; font-size: 9px; line-height: 12px; }
+  .chat-area { inset: calc(81px + var(--safe-top)) 0 calc(100px + var(--safe-bottom)); }
+  .messages { width: min(100%, 720px); padding: 12px 16px 20px; gap: 19px; }
+  .message-bubble { padding: 11px 14px; font-size: 15px; line-height: 1.48; }
+  .user .message-bubble { border-radius: 20px; }
+  .message-tools { gap: 12px; margin-top: 10px; }
+  .message-tools button { width: 30px; height: 30px; border-radius: 9px; transition: color .16s ease, background .16s ease, transform .16s ease; }
+  .message-tools .icon { width: 18px; height: 18px; }
+  .sidebar { width: min(80%, 300px); padding: 20px 14px calc(17px + var(--safe-bottom)); }
+  .sidebar-head { min-height: 46px; margin-bottom: 13px; }
+  .sidebar-head strong { font-size: 19px; font-weight: 600; }
+  .small-round, .profile-btn { width: 40px; height: 40px; }
+  .primary-nav button, .history-item { min-height: 41px; gap: 14px; font-size: 15px; font-weight: 500; }
+  .primary-nav .icon, .history-item .icon { width: 19px; height: 19px; }
+  .sidebar-section h3 { margin: 19px 0 8px; font-size: 13px; }
+  .recent-item, .view-all { min-height: 36px; font-size: 13px; }
+  .new-chat-btn { min-width: 132px; min-height: 44px; font-size: 14px; }
+  .section-header { height: 48px; grid-template-columns: 42px minmax(0,1fr) 42px; padding: 0 12px; }
+  .section-header .round-btn { width: 40px; height: 40px; }
+  .section-header h1 { font-size: 17px; font-weight: 600; }
+  .section-page { inset: calc(64px + var(--safe-top)) 0 0; padding: 0 14px calc(23px + var(--safe-bottom)); }
+  #imagesPage { padding-left: 14px; padding-right: 14px; padding-bottom: 94px; }
+  .image-tabs { height: 45px; gap: 8px; margin: 3px 0 12px; }
+  .image-tab { min-height: 36px; padding: 0 13px; font-size: 14px; }
+  .gallery-grid { gap: 10px; }
+  .gallery-card { border-radius: 18px; }
+  .gallery-card > span { padding: 29px 9px 9px; font-size: 12px; font-weight: 550; }
+  .image-prompt-bar { width: min(620px,calc(100% - 26px)); min-height: 48px; padding: 4px 6px; }
+  .image-prompt-bar > button { flex-basis: 30px; width: 30px; height: 35px; }
+  .image-prompt-bar > button .icon { width: 20px; height: 20px; }
+  .image-prompt-bar input { height: 36px; font-size: 16px !important; }
+  .image-prompt-bar .image-send { width: 34px; height: 34px; }
+  .page-intro p { font-size: 13px; }
+  .task-tabs button, .library-tabs button { padding: 8px 12px; font-size: 13px; }
+  .empty-panel { min-height: 245px; padding: 20px 17px; }
+  .empty-illustration { width: 53px; height: 53px; }
+  .empty-panel h2 { font-size: 16px; font-weight: 550; }
+  .empty-panel p { font-size: 13px; }
+  .primary-action, .secondary-action { min-height: 37px; padding: 0 13px; font-size: 13px; }
+  .explore-search { height: 42px; }
+  .explore-search input { font-size: 16px !important; }
+  .section-heading { font-size: 17px; }
+  .explore-card { min-height: 118px; padding: 12px; border-radius: 16px; }
+  .explore-card b { font-size: 14px; }
+  .explore-card span { font-size: 12px; }
+  .configure-content { padding-top: 49px; }
+  .settings-list-group { margin-bottom: 20px; border-radius: 23px; }
+  .config-row { min-height: 58px; grid-template-columns: 36px minmax(0,1fr) auto 13px; column-gap: 9px; padding: 8px 13px; }
+  .config-row b { font-size: 14px; font-weight: 500; }
+  .config-row.multiline { min-height: 71px; }
+  .config-icon { width: 30px; height: 30px; }
+  .config-value, .config-connect { max-width: 138px; font-size: 12px; }
+  .settings-scroll { padding: 15px 14px calc(22px + var(--safe-bottom)); }
+  .setting-row { min-height: 57px; }
+  .setting-main b, .setting-row b { font-size: 15px; }
+  .setting-main small { font-size: 12px; }
+  .modal-card { padding: 22px 18px 18px; }
+  .pref-field input, .pref-field select, .pref-field textarea, .modal-form input, .modal-form textarea { font-size: 16px !important; }
+}
+@media (max-width: 380px) {
+  .upgrade-pill { padding: 0 10px; font-size: 14px; }
+  .quick-actions { left: 19px; gap: 16px; }
+  .quick-action { font-size: 15px; gap: 14px; }
+  .config-row { grid-template-columns: 32px minmax(0,1fr) auto 11px; gap: 8px; padding: 8px 11px; }
+  .config-row b { font-size: 13.5px; }
+  .config-value, .config-connect { max-width: 116px; font-size: 11px; }
+  .message-tools { gap: 9px; }
+}
+.message-tools button:active { transform: scale(.9); }
+.message-tools button.is-selected,
+.message-tools button.is-copied,
+.message-tools button.is-speaking { color: #fff; background: rgba(255,255,255,.12); animation: message-action-pop .2s ease-out; }
+.message-tools button.is-selected .icon { fill: currentColor; stroke: currentColor; }
+.message-tools button.is-copied .icon { stroke-width: 2.5; }
+.message-tools button.is-speaking { color: var(--blue); background: rgba(69,165,255,.12); }
+@keyframes message-action-pop { 0% { transform: scale(.82); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.message-menu-list button { min-height: 43px; }
+.message-menu-list button .icon { width: 19px; height: 19px; color: #aaa; }
+@media (prefers-reduced-motion: reduce) {
+  .message-tools button, .message-tools button.is-selected { animation: none; transition: none; }
+}
+
+/* Keep compact preference from shrinking the settings rows below readable touch size. */
+body.compact-ui .config-row { min-height: 58px; }
