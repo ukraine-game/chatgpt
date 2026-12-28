@@ -79,7 +79,7 @@
     else if (has) {
       el.topActions.innerHTML=`<div class="conversation-top-actions"><button class="combo-action" id="newTopBtn" aria-label="Новий чат">${icon('pencil')}</button><span></span><button class="combo-action" id="moreTopBtn" aria-label="Інші дії">${icon('more')}</button></div>`;
       $('#newTopBtn').onclick=newChat; $('#moreTopBtn').onclick=moreChatMenu; return;
-    } else el.topActions.innerHTML=`<button class="round-btn" id="temporaryBtn" aria-label="Тимчасовий чат">${icon('temporary')}</button>`;
+    } else el.topActions.innerHTML=`<div class="top-pill"><button class="round-btn" id="topVoiceBtn" aria-label="Голосовий чат">${icon('wave')}</button><button class="round-btn" id="temporaryBtn" aria-label="Тимчасовий чат">${icon('temporary')}</button></div>`;
     $('#temporaryBtn').onclick=toggleTemporary;
   }
   function updateComposer() {
@@ -95,7 +95,7 @@
     // Keep the textarea visible and at a usable height even before the first character.
     el.input.style.height='auto';
     el.input.style.height=`${Math.max(32,Math.min(el.input.scrollHeight,126))}px`;
-    el.input.placeholder=temporary?'Тимчасовий чат':(innerWidth<560?'Запитати':'Запитати ChatGPT');
+    el.input.placeholder=temporary?'Тимчасовий чат':'Запитати ChatGPT';
     el.modelPicker.classList.remove('hidden');renderPill();
     renderAttachmentPreview();
     const after=box.offsetHeight;if(before&&after!==before)box.animate([{height:before+'px'},{height:after+'px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
@@ -131,7 +131,7 @@
   const effortIndex=()=>Math.max(0,LEVELS.indexOf(prefs.reasoningLevel||'Low'));
   function renderPill(){
     if(!MODELS.includes(prefs.selectedModel))prefs.selectedModel=MODELS[0];
-    el.modelPickerLabel.innerHTML=`${prefs.fastMode?ni('bolt'):''}<b>${prefs.selectedModel}</b> <em>${LEVEL_NAMES[effortIndex()]}</em>`;
+    el.modelPickerLabel.innerHTML=`${prefs.fastMode?ni('bolt'):''}<b><span class="gpt">GPT-</span>${prefs.selectedModel.slice(4)}</b> <em>${LEVEL_NAMES[effortIndex()]}</em>`;
   }
   function renderModelMenu(){
     const i=effortIndex(), m=el.modelMenu;
@@ -669,5 +669,11 @@
   scr.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='sNew')ui.ok?.();if(e.target.id==='sPrompt')sendImagePrompt(e.target.value||' ');});
 
   $$('[data-ni]').forEach(n=>n.innerHTML=ni(n.dataset.ni));
+  el.topActions.addEventListener('click',e=>{if(e.target.closest('#topVoiceBtn'))startVoice();});
+  // Кнопки не забирають фокус, тому клавіатура не ховається під час натискання.
+  [el.send,el.modelPickerBtn].forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
+  // iPhone: тримаємо панель над клавіатурою.
+  const vv=window.visualViewport,lift=()=>{const kb=innerWidth<=700&&document.activeElement===el.input?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;el.composerArea.style.bottom=kb?kb+'px':'';};
+  if(vv){vv.addEventListener('resize',lift);vv.addEventListener('scroll',lift);el.input.addEventListener('blur',lift);}
   syncPrefs();renderRecent();renderTasks();renderLibrary();updateConfigValues();setTopActions();updateComposer();
 })();

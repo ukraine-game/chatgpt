@@ -1318,3 +1318,29 @@ body[data-theme="light"] .reasoning-scale { color:#777; }
 .ni.big{width:60px;height:60px;stroke-width:1.4}.ni.on{fill:currentColor}
 #modelPickerLabel .ni{width:14px;height:14px}
 .s-empty>.ni,.s-remote>.ni{display:block;margin:0 auto}
+
+/* v7: панель вводу на телефоні */
+#topVoiceBtn{display:none}
+@media (max-width:700px){
+ .top-actions #topVoiceBtn{display:inline-flex}
+ .top-pill{display:flex;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+ .top-pill .round-btn{background:none!important;border:0!important;box-shadow:none!important}
+ .composer-area{padding:0 12px calc(10px + var(--safe-bottom))!important}
+ .composer-area .disclaimer{display:none}
+ #composer#composer{display:flex!important;flex-wrap:wrap!important;align-items:center;align-content:flex-end;height:auto;min-height:0;max-height:none;padding:14px 8px 8px!important;border-radius:28px!important;border:1px solid var(--line);background:#2d2c2e}
+ #composer#composer>#messageInput{order:0!important;flex:1 0 100%!important;width:100%!important;max-height:160px;margin:0 0 10px;padding:2px 12px!important;font-size:17px;line-height:1.45;text-align:left}
+ #composer#composer>.composer-plus{order:1!important;flex:0 0 44px!important;width:44px;height:40px;margin:0}
+ #composer .composer-plus .icon{width:27px;height:27px}
+ #composer#composer>.model-picker{order:3!important;margin:0 auto 0 2px}
+ #composer#composer>.mic-btn{order:4!important;flex:0 0 44px!important;width:44px;height:40px}
+ #composer .mic-btn .icon{width:26px;height:26px}
+ #composer#composer>.send-btn{order:5!important;margin-left:4px}
+ #composer#composer>.voice-btn{display:none!important}
+ #composer .model-picker-trigger{background:none!important;border:0!important;padding:0 8px!important;height:40px}
+ #composer .model-picker-trigger>.icon{display:none}
+ #modelPickerLabel{font-size:0!important}
+ #modelPickerLabel .gpt{display:none}
+ #modelPickerLabel b{font-size:16px!important;font-weight:600}
+ #modelPickerLabel em{display:inline!important;font-size:16px;margin-left:5px}
+}
+html[data-theme="light"] #composer#composer{background:var(--panel)}
