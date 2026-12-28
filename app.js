@@ -8,7 +8,8 @@
     style:'Стандартно', personality:'Дружній', customInstructions:'', memoryEnabled:true,
     chatHistoryReference:true, improveModel:false, notifications:true, emailNotifications:true,
     voiceLanguage:'uk-UA', voicePlayback:true, voiceSpeed:'1', theme:'dark', language:'Українська',
-    compactMode:true, saveHistory:true, shareUsage:false, confirmSensitive:true, remoteControl:false,
+    compactMode:false, saveHistory:true, shareUsage:false, confirmSensitive:true, remoteControl:false,
+    selectedModel:'Auto', reasoningLevel:'Medium',
     personalizedAds:false, location:'Вимкнено', temporaryPersonalized:true, memoryNote:'',
     connected:{}, plugins:{ browser:true, calculator:true, notes:false }
   };
@@ -17,7 +18,7 @@
     menu:$('#menuBtn'), sidebar:$('#sidebar'), scrim:$('#scrim'), topbar:$('#topbar'), upgrade:$('#upgradeBtn'), topActions:$('#topActions'),
     empty:$('#emptyState'), chat:$('#chatArea'), temp:$('#temporaryState'), voice:$('#voiceState'), composerArea:$('#composerArea'),
     input:$('#messageInput'), send:$('#sendBtn'), mic:$('#micBtn'), voiceBtn:$('#voiceBtn'), plus:$('#plusBtn'), attachMenu:$('#attachmentMenu'),
-    fileInput:$('#fileInput'), messages:$('#messages'), settings:$('#settingsScreen'), search:$('#searchScreen'), searchInput:$('#searchInput'),
+    fileInput:$('#fileInput'), messages:$('#messages'), attachmentPreview:$('#attachmentPreview'), modelPicker:$('#modelPicker'), modelPickerBtn:$('#modelPickerBtn'), modelPickerLabel:$('#modelPickerLabel'), modelMenu:$('#modelMenu'), settings:$('#settingsScreen'), search:$('#searchScreen'), searchInput:$('#searchInput'),
     searchResults:$('#searchResults'), modal:$('#modalLayer'), modalContent:$('#modalContent'), toast:$('#toast'), recentList:$('#recentList'),
     recentSection:$('#recentSection'), section:$('#sectionScreen'), sectionTitle:$('#sectionTitle'), imagePrompt:$('#imagePrompt'),
     taskEmpty:$('#tasksEmpty'), taskList:$('#taskList'), libraryEmpty:$('#libraryEmpty'), libraryItems:$('#libraryItems')
@@ -30,8 +31,10 @@
   prefs.plugins = { ...defaults.plugins, ...(prefs.plugins || {}) };
   let activeId = null, temporary = false, voiceMode = false, recognition = null, voiceDraft = '', currentPage = null;
   let temporaryMessages = [], selectedMessage = null, speakingButton = null;
+  let pendingAttachments = [];
   let toastTimer = null, taskFilter = 'upcoming', libraryFilter = 'all';
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { notify('Не вдалося зберегти дані в браузері'); return false; } };
+  if (prefs.uiScaleVersion !== '3.4') { prefs.compactMode = false; prefs.uiScaleVersion = '3.4'; save(KEY.prefs, prefs); }
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, cls='icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   function notify(message) { el.toast.textContent = message; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400); }
@@ -45,6 +48,7 @@
     if (label) label.textContent = prefs.plan && prefs.plan !== 'Free' ? `${prefs.plan} · активний` : 'Підвищити рівень';
     const promo = $('#promoUpgrade');
     if (promo) promo.textContent = prefs.plan && prefs.plan !== 'Free' ? 'Керувати рівнем' : 'Підвищити рівень';
+    if (typeof updateComposer === 'function') updateComposer();
   }
   function closeSidebar() { el.sidebar.classList.remove('open'); el.scrim.classList.add('hidden'); }
   function closeOverlays() { closeSidebar(); el.settings.classList.add('hidden'); el.search.classList.add('hidden'); el.attachMenu.classList.add('hidden'); el.modal.classList.add('hidden'); }
@@ -79,9 +83,53 @@
     $('#temporaryBtn').onclick=toggleTemporary;
   }
   function updateComposer() {
-    const has=!!el.input.value.trim(); el.send.classList.toggle('hidden',!has); el.empty.classList.toggle('typing',has);
-    el.voiceBtn.classList.toggle('hidden',has); el.mic.classList.toggle('hidden',has); el.input.style.height='auto'; el.input.style.height=`${Math.min(el.input.scrollHeight,124)}px`;
+    const has=!!el.input.value.trim();
+    const hasAttachments=pendingAttachments.length>0;
+    const canSend=has||hasAttachments;
+    el.send.classList.toggle('hidden',!canSend); el.empty.classList.toggle('typing',has||hasAttachments);
+    el.voiceBtn.classList.toggle('hidden',canSend);
+    el.mic.classList.remove('hidden');
+    $('#composer')?.classList.toggle('is-typing',canSend);
+    el.input.style.height='auto'; el.input.style.height=`${Math.min(el.input.scrollHeight,126)}px`;
+    const paid=!!prefs.plan && prefs.plan!=='Free';
+    el.modelPicker.classList.toggle('hidden',!paid);
+    if(paid){
+      const labels={Auto:'Авто',Instant:'Швидка',Thinking:'Міркування'};
+      el.modelPickerLabel.textContent=labels[prefs.selectedModel]||'Авто';
+      el.modelPicker.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('selected',b.dataset.model===(prefs.selectedModel||'Auto')));
+      el.modelPicker.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('selected',b.dataset.level===(prefs.reasoningLevel||'Medium')));
+    }
+    renderAttachmentPreview();
   }
+  function renderAttachmentPreview(){
+    const host=el.attachmentPreview;if(!host)return;
+    host.innerHTML='';host.classList.toggle('hidden',pendingAttachments.length===0);
+    pendingAttachments.forEach(item=>{
+      const tile=document.createElement('div');tile.className='attachment-thumb';
+      if(item.dataUrl){const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.name||'Вкладене зображення';tile.appendChild(img);}
+      else {tile.classList.add('file-thumb');const label=document.createElement('span');label.textContent=(item.name||'Файл').slice(0,18);tile.appendChild(label);}
+      const remove=document.createElement('button');remove.type='button';remove.className='attachment-remove';remove.setAttribute('aria-label',`Видалити ${item.name}`);remove.innerHTML=icon('close');remove.addEventListener('click',()=>{pendingAttachments=pendingAttachments.filter(x=>x.id!==item.id);updateComposer();});tile.appendChild(remove);host.appendChild(tile);
+    });
+  }
+  function readAsDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error||new Error('Read failed'));r.readAsDataURL(file);});}
+  async function makeAttachment(file){
+    const item={id:`att-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,name:file.name||'Файл',type:file.type||'application/octet-stream',size:file.size||0,dataUrl:null};
+    if(file.type?.startsWith('image/')){
+      try{
+        const src=await readAsDataURL(file);
+        const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
+        const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+        const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        item.dataUrl=canvas.toDataURL('image/jpeg',.78);item.type='image/jpeg';
+      }catch{ item.dataUrl=await readAsDataURL(file).catch(()=>null); }
+    }
+    return item;
+  }
+  function toggleModelMenu(force){const open=typeof force==='boolean'?force:el.modelMenu.classList.contains('hidden');el.modelMenu.classList.toggle('hidden',!open);el.modelPickerBtn.setAttribute('aria-expanded',String(open));}
+  function selectModel(model){prefs.selectedModel=model;savePrefs();toggleModelMenu(false);notify(`Обрано режим: ${{Auto:'Авто',Instant:'Швидка',Thinking:'Міркування'}[model]||model}`);}
+  function selectReasoning(level){prefs.reasoningLevel=level;savePrefs();toggleModelMenu(false);notify(`Рівень міркування: ${{Low:'Низький',Medium:'Середній',High:'Високий','Very high':'Максимальний'}[level]||level}`);}
+
   function createChat(title) {
     const chat={id:`chat-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,title:title.slice(0,64),messages:[],updated:Date.now()};
     chats.unshift(chat); activeId=chat.id; saveChats(); renderRecent(); return chat;
@@ -89,15 +137,15 @@
   function newChat() {
     stopSpeech();
     if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder='Запитати FakeCopyGPT';
-    el.messages.innerHTML=''; temporaryMessages=[]; el.chat.classList.add('hidden'); el.temp.classList.add('hidden'); el.voice.classList.add('hidden'); el.empty.classList.remove('hidden');
+    el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.chat.classList.add('hidden'); el.temp.classList.add('hidden'); el.voice.classList.add('hidden'); el.empty.classList.remove('hidden');
     el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer(); el.input.blur();
   }
   function toggleTemporary() {
     if(temporary){newChat();return;} if(voiceMode) endVoice(false); backToChat(); temporary=true; activeId=null;
-    el.messages.innerHTML=''; temporaryMessages=[]; el.input.value=''; el.input.placeholder='Тимчасовий чат'; el.temp.classList.remove('hidden'); el.empty.classList.add('hidden');
+    el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.input.value=''; el.input.placeholder='Тимчасовий чат'; el.temp.classList.remove('hidden'); el.empty.classList.add('hidden');
     el.chat.classList.add('hidden'); el.voice.classList.add('hidden'); el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer();
   }
-  function loadChat(id) { stopSpeech(); backToChat(); activeId=id; temporary=false; el.input.placeholder='Запитати FakeCopyGPT'; renderConversation(); closeOverlays(); updateComposer(); }
+  function loadChat(id) { stopSpeech(); backToChat(); pendingAttachments=[]; activeId=id; temporary=false; el.input.placeholder='Запитати FakeCopyGPT'; renderConversation(); closeOverlays(); updateComposer(); }
   function renderConversation() {
     const chat=getChat(); el.messages.innerHTML='';
     if(!chat?.messages?.length){el.chat.classList.add('hidden');el.empty.classList.remove('hidden');setTopActions();return;}
@@ -203,7 +251,12 @@
     if(!message.id) message.id=`message-${Date.now()}-${Math.random().toString(16).slice(2,7)}`;
     message.text=String(text??''); message.role=role;
     const wrap=document.createElement('article'); wrap.className=`message ${role}`; wrap.dataset.messageId=message.id;
-    const bubble=document.createElement('div'); bubble.className='message-bubble'; bubble.textContent=message.text; wrap.appendChild(bubble);
+    const bubble=document.createElement('div'); bubble.className='message-bubble'; bubble.textContent=message.text||'';
+    if(role==='user'&&Array.isArray(message.attachments)&&message.attachments.length){
+      const media=document.createElement('div');media.className='message-attachments';
+      message.attachments.forEach(item=>{const tile=document.createElement('div');tile.className='message-attachment';if(item.dataUrl){const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.name||'Вкладене зображення';tile.appendChild(img);}else{tile.classList.add('file-thumb');tile.textContent=item.name||'Файл';}media.appendChild(tile);});bubble.appendChild(media);
+    }
+    wrap.appendChild(bubble);
     if(role==='assistant') {
       const tools=document.createElement('div'); tools.className='message-tools';
       tools.innerHTML=`<button aria-label="Копіювати" title="Копіювати" data-action="copy">${icon('copy')}</button><button aria-label="Подобається" title="Подобається" aria-pressed="${message.feedback==='like'}" class="${message.feedback==='like'?'is-selected':''}" data-action="like">${icon('thumb-up')}</button><button aria-label="Не подобається" title="Не подобається" aria-pressed="${message.feedback==='dislike'}" class="${message.feedback==='dislike'?'is-selected':''}" data-action="dislike">${icon('thumb-down')}</button><button aria-label="Прочитати вголос" title="Прочитати вголос" data-action="speak">${icon('volume')}</button><button aria-label="Поділитися" title="Поділитися" data-action="share">${icon('share')}</button><button aria-label="Інші дії" title="Інші дії" data-action="more">${icon('more')}</button>`;
@@ -220,14 +273,28 @@
     else if(action==='more') openMessageMenu(message);
   }
   function sendMessage(text=el.input.value) {
-    const prompt=String(text||'').trim();if(!prompt)return;if(voiceMode)endVoice(false);closeOverlays();
-    if(temporary){el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');el.messages.innerHTML='';const userMessage={id:`message-${Date.now()}-u`,role:'user',text:prompt};const assistantMessage={id:`message-${Date.now()}-a`,role:'assistant',text:localReply(prompt)};temporaryMessages.push(userMessage,assistantMessage);addMessage('user',prompt,userMessage);addMessage('assistant',assistantMessage.text,assistantMessage);el.input.value='';updateComposer();el.chat.scrollTop=el.chat.scrollHeight;return;}
-    let chat=getChat();if(!chat)chat=createChat(prompt);const userMessage={id:`message-${Date.now()}-u`,role:'user',text:prompt};chat.messages.push(userMessage);chat.updated=Date.now();
-    el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');el.input.value='';updateComposer();addMessage('user',prompt,userMessage);setTopActions();
-    const chatId=chat.id;const answer=localReply(prompt);
+    const prompt=String(text||'').trim();
+    const attachments=pendingAttachments.map(item=>({...item}));
+    if(!prompt&&!attachments.length)return;
+    if(voiceMode)endVoice(false);closeOverlays();toggleModelMenu(false);
+    const userText=prompt;
+    const replyPrompt=prompt||(attachments.some(x=>x.type.startsWith('image/'))?'Користувач надіслав зображення':'Користувач надіслав файл');
+    pendingAttachments=[];renderAttachmentPreview();
+    if(temporary){
+      el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');
+      const userMessage={id:`message-${Date.now()}-u`,role:'user',text:userText,attachments};
+      const assistantMessage={id:`message-${Date.now()}-a`,role:'assistant',text:localReply(replyPrompt)};
+      temporaryMessages.push(userMessage,assistantMessage);addMessage('user',userText,userMessage);addMessage('assistant',assistantMessage.text,assistantMessage);
+      el.input.value='';updateComposer();el.chat.scrollTop=el.chat.scrollHeight;return;
+    }
+    let chat=getChat();if(!chat)chat=createChat(prompt||'Вкладення');
+    const userMessage={id:`message-${Date.now()}-u`,role:'user',text:userText,attachments};chat.messages.push(userMessage);chat.updated=Date.now();
+    el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');el.input.value='';updateComposer();addMessage('user',userText,userMessage);setTopActions();
+    const chatId=chat.id;const answer=localReply(replyPrompt);
     saveChats();renderRecent();el.chat.scrollTop=el.chat.scrollHeight;
     setTimeout(()=>{const target=chats.find(x=>x.id===chatId);if(!target)return;target.messages.push({id:`message-${Date.now()}-a`,role:'assistant',text:answer});target.updated=Date.now();saveChats();if(activeId===chatId)renderConversation();renderRecent();},400);
   }
+
   function moreChatMenu(){const chat=getChat();if(!chat)return;openModal('Дії з чатом',`<div class="modal-menu-list"><button data-action="rename-chat">${icon('pencil')} Перейменувати чат</button><button data-action="export-chat">${icon('share')} Експортувати чат</button><button data-action="clear-chat">${icon('archive')} Очистити повідомлення</button><button class="danger-text" data-action="delete-chat">${icon('archive')} Видалити чат</button></div>`);}
 
   // Modal system and upgrade / checkout flow
@@ -350,10 +417,29 @@
   el.menu.onclick=openSidebar;el.scrim.onclick=closeSidebar;el.upgrade.onclick=openUpgrade;
   el.input.addEventListener('input',updateComposer);el.input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});el.send.onclick=()=>sendMessage();el.voiceBtn.onclick=startVoice;el.mic.onclick=speechInput;
   $('#voiceClose').onclick=()=>endVoice(true);el.plus.onclick=()=>el.attachMenu.classList.toggle('hidden');
-  $('#attachFile').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='*/*';el.fileInput.click();};
-  $('#attachImage').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='image/*';el.fileInput.click();};
+  el.modelPickerBtn.onclick=e=>{e.stopPropagation();toggleModelMenu();};
+  el.modelMenu.addEventListener('click',e=>{const m=e.target.closest('[data-model]');const l=e.target.closest('[data-level]');if(m){selectModel(m.dataset.model);return;}if(l)selectReasoning(l.dataset.level);});
+  document.addEventListener('click',e=>{if(!el.modelPicker.contains(e.target))toggleModelMenu(false);});
+  $('#attachFile').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='*/*';el.fileInput.multiple=true;el.fileInput.click();};
+  $('#attachImage').onclick=()=>{el.attachMenu.classList.add('hidden');el.fileInput.accept='image/*';el.fileInput.multiple=true;el.fileInput.click();};
   $('#attachText').onclick=()=>{el.attachMenu.classList.add('hidden');el.input.focus();};
-  el.fileInput.addEventListener('change',()=>{const f=el.fileInput.files?.[0];if(!f)return;if(currentPage==='images'||currentPage==='library'){addFile(f);if(currentPage==='images')el.imagePrompt.value=`${el.imagePrompt.value}${el.imagePrompt.value?' ':''}[Додано файл: ${f.name}]`;notify(`Додано до бібліотеки: ${f.name}`);}else{addFile(f);el.input.value=`${el.input.value}${el.input.value?'\n':''}[Вкладення: ${f.name}]`;updateComposer();notify(`Файл додано до повідомлення й бібліотеки: ${f.name}`);}el.fileInput.value='';});
+  el.fileInput.addEventListener('change',async()=>{
+    const chosen=[...(el.fileInput.files||[])];if(!chosen.length)return;
+    if(currentPage==='images'||currentPage==='library'){
+      chosen.forEach(f=>addFile(f));
+      if(currentPage==='images')el.imagePrompt.value=`${el.imagePrompt.value}${el.imagePrompt.value?' ':''}${chosen.map(f=>`[Додано файл: ${f.name}]`).join(' ')}`;
+      notify(`Додано файлів: ${chosen.length}`);
+    }else{
+      const room=Math.max(0,6-pendingAttachments.length);const accepted=chosen.slice(0,room);
+      for(const f of accepted){const attachment=await makeAttachment(f);pendingAttachments.push(attachment);addFile(f);}
+      updateComposer();
+      if(chosen.length>room)notify('Можна додати не більше шести вкладень до одного повідомлення');
+      else notify(`Додано вкладень: ${accepted.length}`);
+    }
+    el.fileInput.value='';
+  });
+  el.attachmentPreview.addEventListener('click',e=>{const b=e.target.closest('.attachment-remove');if(!b)return;const tile=b.closest('.attachment-thumb');const index=[...el.attachmentPreview.children].indexOf(tile);if(index>=0)pendingAttachments.splice(index,1);updateComposer();});
+
   $$('.quick-action').forEach(b=>b.onclick=()=>{const p=b.dataset.prompt||'';if(p.toLowerCase().includes('голосовий'))startVoice();else{el.input.value=p;updateComposer();el.input.focus();}});
 
   $('#sidebarSearch').onclick=openSearch;$('#newChatBtn').onclick=newChat;$('#profileBtn').onclick=openSettings;$('#viewAll').onclick=openSearch;

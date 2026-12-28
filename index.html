@@ -104,16 +104,37 @@
         <button id="attachText"><svg class="icon"><use href="#i-pencil"/></svg><span>Написати текст</span></button>
       </div>
       <div class="composer" id="composer">
-        <button class="composer-plus" id="plusBtn" aria-label="Додати"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <div class="attachment-preview hidden" id="attachmentPreview" aria-label="Вкладені файли"></div>
         <textarea id="messageInput" rows="1" placeholder="Запитати FakeCopyGPT" aria-label="Повідомлення"></textarea>
-        <button class="mic-btn" id="micBtn" aria-label="Голосове введення"><svg class="icon"><use href="#i-mic"/></svg></button>
-        <button class="voice-btn" id="voiceBtn" aria-label="Почати голосовий чат"><svg class="icon"><use href="#i-wave"/></svg></button>
-        <button class="send-btn hidden" id="sendBtn" aria-label="Надіслати"><svg class="icon"><use href="#i-send"/></svg></button>
+        <div class="composer-toolbar">
+          <button class="composer-plus" id="plusBtn" aria-label="Додати"><svg class="icon"><use href="#i-plus"/></svg></button>
+          <div class="model-picker hidden" id="modelPicker">
+            <button class="model-picker-trigger" id="modelPickerBtn" aria-haspopup="true" aria-expanded="false"><span id="modelPickerLabel">Авто</span><svg class="icon"><use href="#i-chevron"/></svg></button>
+            <div class="model-menu hidden" id="modelMenu">
+              <div class="model-menu-heading">Модель</div>
+              <button class="model-choice selected" data-model="Auto"><span><strong>Авто</strong><small>Автоматичний вибір</small></span><svg class="icon"><use href="#i-check"/></svg></button>
+              <button class="model-choice" data-model="Instant"><span><strong>Швидка</strong><small>Для простих і швидких запитів</small></span><svg class="icon"><use href="#i-check"/></svg></button>
+              <button class="model-choice" data-model="Thinking"><span><strong>Міркування</strong><small>Для складних завдань</small></span><svg class="icon"><use href="#i-check"/></svg></button>
+              <div class="model-menu-divider"></div>
+              <div class="model-menu-heading">Рівень міркування</div>
+              <div class="reasoning-levels">
+                <button class="reasoning-choice" data-level="Low">Низький</button>
+                <button class="reasoning-choice selected" data-level="Medium">Середній</button>
+                <button class="reasoning-choice" data-level="High">Високий</button>
+                <button class="reasoning-choice" data-level="Very high">Максимальний</button>
+              </div>
+            </div>
+          </div>
+          <span class="composer-spacer"></span>
+          <button class="mic-btn" id="micBtn" aria-label="Голосове введення"><svg class="icon"><use href="#i-mic"/></svg></button>
+          <button class="voice-btn" id="voiceBtn" aria-label="Почати голосовий чат"><svg class="icon"><use href="#i-wave"/></svg></button>
+          <button class="send-btn hidden" id="sendBtn" aria-label="Надіслати"><svg class="icon"><use href="#i-send"/></svg></button>
+        </div>
       </div>
       <div class="disclaimer">
         <span>FakeCopyGPT може помилятися, адже це штучний інтелект.</span>
       </div>
-      <input type="file" id="fileInput" hidden />
+      <input type="file" id="fileInput" hidden multiple />
     </footer>
 
     <div class="scrim hidden" id="scrim"></div>
