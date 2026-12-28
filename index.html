@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="FakeCopyGPT — навчальний макет чат-інтерфейсу." />
+  <title>FakeCopyGPT</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Custom, hand-drawn SVG icon set. No emoji are used as interface icons. -->
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="13" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 9v6M7 5v14M11 2v20M15 7v10M19 9v6M23 11v2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="18" rx="3"/><circle cx="8.3" cy="9" r="2"/><path d="m4 18 5.2-5.2a1.8 1.8 0 0 1 2.6 0l1.6 1.6 2-2a1.8 1.8 0 0 1 2.6 0l2 2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4M3 21l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L3 21Z"/><path d="M12.5 7.5 16.5 11.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.9 7.3L3 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l-3.5 2"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4.5 9 3l2 17-5 1.5L4 4.5ZM12 3h5l2 18h-5L12 3ZM20 4h1v16h-1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18"/><circle cx="9" cy="6" r="2.5" fill="#202020"/><circle cx="15" cy="18" r="2.5" fill="#202020"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.8"/><circle cx="17.5" cy="6.5" r="2.8"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="17.5" cy="17.5" r="2.8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 10.5v6M12 7.1h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.3 4-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17.2h.01"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v5.5c0 5.1-3.4 8.5-8 10-4.6-1.5-8-4.9-8-10V6l8-3.5Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="13" rx="1.8"/><path d="M2 19h20l-1.5 2H3.5L2 19Z"/><path d="M8 18h8"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M3 14h18M7 17h.01M11 17h.01"/><path d="m7 4 2 5h6l2-5"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v12h14V8M9 12h6"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4a2 2 0 0 0 2 2h3l9 4V4l-9 4H5a2 2 0 0 0-2 2Z"/><path d="m8 16 2 5M20 9l2-2M20 15l2 2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-thumb-up" viewBox="0 0 24 24"><path d="M7 10 11 3a2 2 0 0 1 3 2l-1 5h5a2 2 0 0 1 2 2l-1.5 8H8l-1-2"/><path d="M3 10h4v10H3z"/></symbol>
+    <symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="m7 14 4 7a2 2 0 0 0 3-2l-1-5h5a2 2 0 0 0 2-2l-1.5-8H8L7 6"/><path d="M3 4h4v10H3z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3ZM16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-settings-gear" viewBox="0 0 24 24"><path d="M12 2.5 14 4l2.4-.3.9 2.2 2.2.9-.3 2.4 1.5 2-1.5 2 .3 2.4-2.2.9-.9 2.2-2.4-.3-2 1.5-2-1.5-2.4.3-.9-2.2-2.2-.9.3-2.4-1.5-2 1.5-2-.3-2.4 2.2-.9.9-2.2L10 4l2-1.5Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.8 12h18.4M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19M4.5 6.5h15M4.5 17.5h15"/></symbol>
+    <symbol id="i-temporary" viewBox="0 0 24 24"><path d="M4.5 17.5A8.5 8.5 0 1 1 18 19M4 12V6M4 12l4-3M4 12l4 3"/><path d="m9.5 13 2 2 4-5"/></symbol>
+  </svg>
+
+  <div id="app">
+    <div class="statusbar" aria-hidden="true">
+      <span class="status-time">20:31</span>
+      <div class="status-right">
+        <svg viewBox="0 0 32 18"><path d="M2 16V11M8 16V8M14 16V5M20 16V2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 18"><path d="M2 6.5Q12-1 22 6.5L12 17 2 6.5Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <span class="battery">57</span>
+      </div>
+    </div>
+
+    <header class="topbar" id="topbar">
+      <button class="round-btn" id="menuBtn" aria-label="Відкрити меню"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <button class="upgrade-pill" id="upgradeBtn"><svg class="icon"><use href="#i-sparkle"/></svg><span>Підвищити рівень</span></button>
+      <div class="top-actions" id="topActions">
+        <button class="round-btn" id="temporaryBtn" aria-label="Тимчасовий чат"><svg class="icon"><use href="#i-temporary"/></svg></button>
+      </div>
+    </header>
+
+    <main class="main-view" id="mainView">
+      <section class="empty-state" id="emptyState">
+        <div class="quick-actions">
+          <button class="quick-action" data-prompt="Почати голосовий чат"><svg class="icon"><use href="#i-wave"/></svg><span>Почати голосовий чат</span></button>
+          <button class="quick-action" data-prompt="Допоможи створити зображення або стікер"><svg class="icon"><use href="#i-image"/></svg><span>Створити зображення або стікер</span></button>
+          <button class="quick-action" data-prompt="Допоможи написати або відредагувати текст"><svg class="icon"><use href="#i-pencil"/></svg><span>Писати або редагувати</span></button>
+        </div>
+      </section>
+
+      <section class="chat-area hidden" id="chatArea" aria-live="polite">
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <section class="temporary-state hidden" id="temporaryState">
+        <div class="temporary-copy">
+          <h1>Тимчасовий чат</h1>
+          <p>Цей чат не відображатиметься в історії. <button class="inline-link" id="tempLearn">Докладніше</button></p>
+          <button class="personalized-select" id="personalizedBtn">Персоналізований <svg class="icon"><use href="#i-chevron"/></svg></button>
+        </div>
+      </section>
+
+      <section class="voice-state hidden" id="voiceState">
+        <div class="voice-orb"><div class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <h2>Голосовий чат</h2>
+        <p>Слухаю тебе. Говори, коли будеш готовий.</p>
+        <button class="round-btn voice-close" id="voiceClose" aria-label="Закрити голосовий чат"><svg class="icon"><use href="#i-close"/></svg></button>
+      </section>
+    </main>
+
+    <footer class="composer-area" id="composerArea">
+      <div class="attachment-menu hidden" id="attachmentMenu">
+        <button id="attachFile"><svg class="icon"><use href="#i-drive"/></svg><span>Додати файл</span></button>
+        <button id="attachImage"><svg class="icon"><use href="#i-image"/></svg><span>Додати зображення</span></button>
+        <button id="attachText"><svg class="icon"><use href="#i-pencil"/></svg><span>Написати текст</span></button>
+      </div>
+      <div class="composer" id="composer">
+        <button class="composer-plus" id="plusBtn" aria-label="Додати"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <textarea id="messageInput" rows="1" placeholder="Запитати FakeCopyGPT" aria-label="Повідомлення"></textarea>
+        <button class="mic-btn" id="micBtn" aria-label="Голосове введення"><svg class="icon"><use href="#i-mic"/></svg></button>
+        <button class="voice-btn" id="voiceBtn" aria-label="Почати голосовий чат"><svg class="icon"><use href="#i-wave"/></svg></button>
+        <button class="send-btn hidden" id="sendBtn" aria-label="Надіслати"><svg class="icon"><use href="#i-send"/></svg></button>
+      </div>
+      <div class="disclaimer">
+        <span>FakeCopyGPT може помилятися, адже це штучний інтелект.</span>
+        <span>Дизайн — фул копія інтерфейсу з наданих скриншотів.</span>
+      </div>
+      <input type="file" id="fileInput" hidden />
+    </footer>
+
+    <div class="scrim hidden" id="scrim"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Бокове меню">
+      <div class="sidebar-head">
+        <strong>FakeCopyGPT</strong>
+        <button class="round-btn small-round" id="sidebarSearch" aria-label="Пошук"><svg class="icon"><use href="#i-search"/></svg></button>
+      </div>
+      <nav class="primary-nav">
+        <button data-panel="images"><svg class="icon"><use href="#i-image"/></svg><span>Зображення</span></button>
+        <button data-panel="tasks"><svg class="icon"><use href="#i-clock"/></svg><span>Завдання</span></button>
+        <button data-panel="library"><svg class="icon"><use href="#i-library"/></svg><span>Бібліотека</span></button>
+        <button id="settingsOpen"><svg class="icon"><use href="#i-sliders"/></svg><span>Налаштувати</span></button>
+        <button data-panel="explore"><svg class="icon"><use href="#i-grid"/></svg><span>Ознайомитися</span></button>
+      </nav>
+      <div class="sidebar-section">
+        <h3>Закріплено</h3>
+        <button class="history-item pinned-item" data-open-chat="tips"><svg class="icon"><use href="#i-chat"/></svg><span>Підказки щодо використання</span></button>
+      </div>
+      <div class="sidebar-section recent-section">
+        <h3>Нещодавні</h3>
+        <div id="recentList">
+          <button class="recent-item" data-open-chat="Правила гри">Скорочення правил гри</button>
+          <button class="recent-item" data-open-chat="Сон">Як годинник визначає сон</button>
+          <button class="recent-item" data-open-chat="Безпека міст">Захищеність міст України</button>
+          <button class="recent-item" data-open-chat="Вітання">Привітання та відповідь</button>
+        </div>
+        <button class="view-all" id="viewAll">Переглянути всі...</button>
+      </div>
+      <div class="sidebar-bottom">
+        <button class="new-chat-btn" id="newChatBtn"><svg class="icon"><use href="#i-pencil"/></svg><span>Чат</span></button>
+        <button class="profile-btn" id="profileBtn" aria-label="Профіль"><span>F</span></button>
+      </div>
+    </aside>
+
+    <section class="settings-screen hidden" id="settingsScreen" aria-label="Налаштування">
+      <div class="settings-header">
+        <button class="round-btn" id="settingsClose" aria-label="Закрити"><svg class="icon"><use href="#i-close"/></svg></button>
+        <h2>Налаштування</h2>
+        <button class="round-btn" id="settingsInfo" aria-label="Інформація"><svg class="icon"><use href="#i-info"/></svg></button>
+      </div>
+      <div class="settings-scroll">
+        <div class="promo-card">
+          <h3>Отримуйте більше з FakeCopyGPT</h3>
+          <p>Отримайте вищі ліміти й доступ до розширених функцій.</p>
+          <button id="promoUpgrade">Підвищити рівень</button>
+        </div>
+        <div class="account-card">
+          <button class="setting-row account-row" data-setting="Обліковий запис">
+            <span class="avatar-small">F</span><span class="setting-main"><b>Обліковий запис</b><small class="muted-warning"><svg class="icon"><use href="#i-alert"/></svg> Підтвердити вік</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg>
+          </button>
+          <button class="setting-row add-account" data-setting="Додати обліковий запис"><svg class="icon"><use href="#i-plus"/></svg><b>Додати обліковий запис</b></button>
+        </div>
+        <button class="setting-card personal-card" data-setting="Персоналізація ChatGPT"><svg class="icon"><use href="#i-sliders"/></svg><span class="setting-main"><b>Персоналізація FakeCopyGPT</b><small>Стиль спілкування, пам’ять, плагіни тощо</small></span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+        <div class="settings-group">
+          <button class="setting-row" data-setting="Загальні"><svg class="icon"><use href="#i-settings-gear"/></svg><b>Загальні</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Сповіщення"><svg class="icon"><use href="#i-bell"/></svg><b>Сповіщення</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Голосові функції"><svg class="icon"><use href="#i-wave"/></svg><b>Голосові функції</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Захист"><svg class="icon"><use href="#i-shield"/></svg><b>Захист</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Вхід та авторизація"><svg class="icon"><use href="#i-lock"/></svg><b>Вхід та авторизація</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+        </div>
+        <div class="settings-group secondary-group">
+          <button class="setting-row" data-setting="Віддалене керування"><svg class="icon"><use href="#i-laptop"/></svg><b>Віддалене керування</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Сховище"><svg class="icon"><use href="#i-drive"/></svg><b>Сховище</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Керування даними"><svg class="icon"><use href="#i-archive"/></svg><b>Керування даними</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+          <button class="setting-row" data-setting="Налаштування реклами"><svg class="icon"><use href="#i-megaphone"/></svg><b>Налаштування реклами</b><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+        </div>
+        <button class="logout-btn" id="logoutBtn"><svg class="icon"><use href="#i-logout"/></svg>Вийти</button>
+      </div>
+    </section>
+
+    <section class="search-screen hidden" id="searchScreen" aria-label="Пошук чатів">
+      <div class="search-empty"><svg class="icon"><use href="#i-search"/></svg><h2>Шукайте чати, файли й проєкти</h2></div>
+      <div class="search-bottom">
+        <div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Пошук" autocomplete="off" /></div>
+        <button class="round-btn" id="searchClose" aria-label="Закрити пошук"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="search-results hidden" id="searchResults"></div>
+    </section>
+
+    <div class="modal-layer hidden" id="modalLayer" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modalCard">
+        <button class="modal-close" id="modalClose" aria-label="Закрити"><svg class="icon"><use href="#i-close"/></svg></button>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
