@@ -8,7 +8,7 @@
   const nav = $('.primary-nav'), panel = p => nav.querySelector(`[data-panel="${p}"]`);
 
   // Бічна панель
-  $('.sidebar-head strong').textContent = 'FakeCopyGPT';
+  $('.sidebar-head strong').textContent = 'ChatGPT';
   const side = make('button', 'pc-side', icon('side'));
   side.title = 'Згорнути панель (Ctrl+B)';
   side.onclick = () => { root.classList.add('pc-min'); $('#sidebar').classList.remove('open'); $('#scrim').classList.add('hidden'); };
@@ -67,7 +67,7 @@
   function polish() {
     const walk = document.createTreeWalker($('#app'), NodeFilter.SHOW_TEXT);
     for (let n; (n = walk.nextNode());) {
-      if (/(^|[^a-zA-Z])ChatGPT/.test(n.data) && !n.parentElement.closest('#messages, #recentList, textarea')) n.data = n.data.replace(/ChatGPT/g, 'FakeCopyGPT');
+      if (/(^|[^a-zA-Z])ChatGPT/.test(n.data) && !n.parentElement.closest('#messages, #recentList, textarea')) n.data = n.data.replace(/ChatGPT/g, 'ChatGPT');
     }
     $$('#scr .s-card').forEach(c => {
       const i = c.querySelector('i'), name = c.querySelector('b')?.textContent;
@@ -80,7 +80,7 @@
   }
   new MutationObserver(polish).observe($('#app'), { childList: true, subtree: true });
   polish();
-  document.title = 'FakeCopyGPT';
+  document.title = 'ChatGPT';
 
   // Клавіші, перетягування та вставка файлів
   document.addEventListener('keydown', e => {
