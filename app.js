@@ -11,7 +11,7 @@
     chatHistoryReference:true, improveModel:false, notifications:true, emailNotifications:true,
     voiceLanguage:'uk-UA', voicePlayback:true, voiceSpeed:'1', theme:'dark', language:'Українська',
     compactMode:false, saveHistory:true, shareUsage:false, confirmSensitive:true, remoteControl:false,
-    selectedModel:'Auto', modelHasBeenChosen:false, reasoningLevel:'Medium',
+    selectedModel:'GPT-6.3 Astra', modelHasBeenChosen:false, reasoningLevel:'Max',
     personalizedAds:false, location:'Вимкнено', temporaryPersonalized:true, memoryNote:'',
     connected:{}, plugins:{ browser:true, calculator:true, notes:false }
   };
@@ -38,10 +38,10 @@
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { notify('Не вдалося зберегти дані в браузері'); return false; } };
   if (prefs.uiScaleVersion !== '3.7') { prefs.compactMode = false; prefs.uiScaleVersion = '3.7'; save(KEY.prefs, prefs); }
   if (prefs.modelHasBeenChosen === undefined) prefs.modelHasBeenChosen = false;
-  const MODELS=['GPT-6.2 Astra','GPT-6.1 Sol','GPT-6 Astra','GPT-6 Sol','GPT-6 Luna','GPT-5.6 Sol','GPT-5.6 Terra','GPT-5.6 Luna','GPT-5.5'];
+  const MODELS=['GPT-6.3 Astra','GPT-6.2 Astra','GPT-6.1 Sol','GPT-6 Astra','GPT-6 Sol','GPT-6 Luna','GPT-5.6 Sol','GPT-5.6 Terra','GPT-5.6 Luna','GPT-5.5'];
   const LEVELS=['Low','Medium','High','Very high','Max','Ultra'], LEVEL_NAMES=['Легке','Середнє','Високе','Дуже високе','Max','Ultra'];
   let menuView='effort', dictation=null, session=null;
-  if(!MODELS.includes(prefs.selectedModel)){prefs.selectedModel=MODELS[0];prefs.reasoningLevel='Low';}
+  if(!MODELS.includes(prefs.selectedModel)){prefs.selectedModel=MODELS[0];prefs.reasoningLevel='Max';}
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, cls='icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   function notify(message) { el.toast.textContent = message; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400); }
@@ -74,7 +74,7 @@
   function openSettings() { closeOverlays(); el.settings.classList.remove('hidden'); }
   function openSearch() { closeOverlays(); el.search.classList.remove('hidden'); el.searchInput.value=''; searchChats(''); setTimeout(() => el.searchInput.focus(),70); }
   function getChat() { return chats.find(x => x.id === activeId); }
-  function saveChats() { save(KEY.chats, prefs.saveHistory ? chats.slice(0,60) : []); }
+  function saveChats() { const snapshot=chats.slice(0,60).map(chat=>({...chat,messages:(chat.messages||[]).filter(message=>!message.pending)})); save(KEY.chats, prefs.saveHistory ? snapshot : []); }
   function renderRecent() {
     el.recentList.innerHTML=''; const items = [...chats].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,8);
     el.recentSection.classList.toggle('hidden', !items.length);
@@ -146,10 +146,10 @@
     m.dataset.effort=i;
     m.innerHTML=menuView==='list'
       ?`<div class="mm-title">Вибрати модель</div><button type="button" class="mm-item mm-default" data-model="${MODELS[0]}"><span>За замовчуванням<small>Рекомендований набір моделей</small></span></button>`+MODELS.map(n=>`<button type="button" class="mm-item" data-model="${n}" aria-pressed="${n===prefs.selectedModel}"><span>${n}</span>${n===prefs.selectedModel?ni('check'):''}</button>`).join('')
-      :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">${ni('bolt')}</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">${ni('reset')}</button></div><p class="mm-warn">Швидше витрачає ліміт</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="0.001" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">${ni('inf')}</button></div>`;
+      :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">${ni('bolt')}</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">${ni('reset')}</button></div><p class="mm-warn">Вищий рівень може збільшити час і вартість API-запиту</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="0.001" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">${ni('inf')}</button></div>`;
   }
   function glide(r,to){const from=Number(r.value),t0=performance.now();cancelAnimationFrame(r.raf);(function step(now){const k=Math.min(1,Math.max(0,(now-t0)/180)),v=from+(to-from)*(1-Math.pow(1-k,3));r.value=v;r.style.setProperty('--p',v/5);if(k<1)r.raf=requestAnimationFrame(step);})(t0);}
-  function setEffort(i,drag){if(isPC&&prefs.plan!=='Pro'&&i>3){i=3;drag=false;notify('Max та Ultra доступні в Pro');}prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r&&!drag)glide(r,i);}
+  function setEffort(i,drag){prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r&&!drag)glide(r,i);}
   function createChat(title) {
     const chat={id:`chat-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,title:title.slice(0,64),messages:[],updated:Date.now()};
     chats.unshift(chat); activeId=chat.id; saveChats(); renderRecent(); return chat;
@@ -227,11 +227,25 @@
     selectedMessage=message;
     openModal('Дії з відповіддю',`<div class="modal-menu-list message-menu-list"><button data-action="message-copy">${icon('copy')} Копіювати відповідь</button><button data-action="message-share">${icon('share')} Поділитися</button><button data-action="message-regenerate">${icon('refresh')} Створити іншу відповідь</button><button data-action="message-select">${icon('pencil')} Виділити текст</button><button data-action="message-report">${icon('alert')} Повідомити про проблему</button></div>`);
   }
-  function regenerateMessage(message) {
-    const list=messageList(), index=list.indexOf(message); if(index<0){notify('Не вдалося знайти повідомлення');return;}
-    const previous=list.slice(0,index).reverse().find(m=>m.role==='user'); if(!previous){notify('Для цієї відповіді немає запиту');return;}
-    message.revision=(message.revision||0)+1; message.text=localReply(previous.text,message.revision); delete message.feedback;
-    if(!temporary) saveChats(); renderCurrentMessages(); notify('Відповідь оновлено');
+  async function regenerateMessage(message) {
+    const list=messageList(), index=list.indexOf(message);
+    if(index<0){notify('Не вдалося знайти повідомлення');return;}
+    const context=list.slice(0,index).filter(m=>m.role==='user'||m.role==='assistant');
+    if(!context.some(m=>m.role==='user')){notify('Для цієї відповіді немає запиту');return;}
+    message.revision=(message.revision||0)+1; message.text=''; message.pending=true; message._streamStarted=false; delete message.feedback;
+    renderCurrentMessages();
+    const wrapper=$$('.message.assistant').find(x=>x.dataset.messageId===message.id);
+    try {
+      const answer=await requestAssistant(context, delta=>appendAssistantDelta(message,wrapper,delta), status=>updateThinkingLabel(message,wrapper,status));
+      if(!answer.trim()) throw new Error('Модель повернула порожню відповідь. Спробуй ще раз.');
+      finishAssistantMessage(message,wrapper);
+      if(!temporary) saveChats();
+      notify('Відповідь оновлено');
+    } catch(error) {
+      failAssistantMessage(message,wrapper,error);
+      if(!temporary) saveChats();
+      notify(error.message||'Не вдалося створити іншу відповідь');
+    }
   }
   function renderCurrentMessages() {
     el.messages.innerHTML=''; messageList().forEach(m=>addMessage(m.role,m.text,m));
@@ -242,18 +256,86 @@
     if(!node){notify('Не вдалося виділити текст');return;}
     const range=document.createRange();range.selectNodeContents(node);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);notify('Текст виділено');
   }
+  function appendInlineMarkdown(parent,text) {
+    const pattern=/(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|(?<!\*)\*[^*]+\*|https?:\/\/[^\s<>]+)/g;
+    let last=0,match;
+    while((match=pattern.exec(text))){
+      if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));
+      const token=match[0];let node;
+      if(token.startsWith('`')){node=document.createElement('code');node.textContent=token.slice(1,-1);}
+      else if(token.startsWith('**')||token.startsWith('__')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}
+      else if(token.startsWith('*')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
+      else {
+        const trailing=token.match(/[),.!?:;]+$/)?.[0]||'';const href=trailing?token.slice(0,-trailing.length):token;
+        node=document.createElement('a');node.href=href;node.textContent=href;node.target='_blank';node.rel='noopener noreferrer';
+        if(trailing)parent.appendChild(node),parent.appendChild(document.createTextNode(trailing));
+        else parent.appendChild(node);
+        last=pattern.lastIndex;continue;
+      }
+      parent.appendChild(node);last=pattern.lastIndex;
+    }
+    if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function renderAssistantContent(container,text) {
+    container.replaceChildren();
+    const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n');
+    let i=0,paragraph=[];
+    const flushParagraph=()=>{
+      if(!paragraph.length)return;
+      const p=document.createElement('p');
+      paragraph.forEach((line,index)=>{if(index)p.appendChild(document.createElement('br'));appendInlineMarkdown(p,line);});
+      container.appendChild(p);paragraph=[];
+    };
+    while(i<lines.length){
+      const line=lines[i];
+      if(/^\s*```/.test(line)){
+        flushParagraph();const lang=line.trim().slice(3).trim().split(/\s+/)[0]||'';const codeLines=[];i++;
+        while(i<lines.length&&!/^\s*```/.test(lines[i]))codeLines.push(lines[i++]);
+        if(i<lines.length)i++;
+        const pre=document.createElement('pre'),code=document.createElement('code');if(lang)code.className=`language-${lang.replace(/[^a-z0-9_-]/gi,'')}`;
+        code.textContent=codeLines.join('\n');pre.appendChild(code);container.appendChild(pre);continue;
+      }
+      const heading=line.match(/^(#{1,3})\s+(.+)$/);
+      if(heading){flushParagraph();const h=document.createElement(`h${heading[1].length}`);appendInlineMarkdown(h,heading[2]);container.appendChild(h);i++;continue;}
+      if(/^\s*(---+|___+|\*\*\*+)\s*$/.test(line)){flushParagraph();container.appendChild(document.createElement('hr'));i++;continue;}
+      if(/^\s*>\s?/.test(line)){
+        flushParagraph();const quote=document.createElement('blockquote');appendInlineMarkdown(quote,line.replace(/^\s*>\s?/,''));container.appendChild(quote);i++;continue;
+      }
+      const unordered=line.match(/^\s*[-*+]\s+(.+)$/),ordered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+      if(unordered||ordered){
+        flushParagraph();const list=document.createElement(ordered?'ol':'ul');
+        while(i<lines.length){const current=lines[i],item=current.match(ordered?/^\s*\d+[.)]\s+(.+)$/:/^\s*[-*+]\s+(.+)$/);if(!item)break;const li=document.createElement('li');appendInlineMarkdown(li,item[1]);list.appendChild(li);i++;}
+        container.appendChild(list);continue;
+      }
+      if(!line.trim()){flushParagraph();i++;continue;}
+      paragraph.push(line);i++;
+    }
+    flushParagraph();
+  }
   function addMessage(role,text,message={}) {
     if(!message.id) message.id=`message-${Date.now()}-${Math.random().toString(16).slice(2,7)}`;
     message.text=String(text??''); message.role=role;
     const wrap=document.createElement('article'); wrap.className=`message ${role}`; wrap.dataset.messageId=message.id;
-    const bubble=document.createElement('div'); bubble.className='message-bubble'; bubble.textContent=message.text||'';
+    const bubble=document.createElement('div'); bubble.className='message-bubble';
+    if(role==='assistant'&&message.pending){
+      const statusButton=document.createElement('button');statusButton.type='button';statusButton.className='thinking-status';statusButton.setAttribute('aria-expanded','false');
+      const spinner=document.createElement('span');spinner.className='thinking-spinner';spinner.setAttribute('aria-hidden','true');
+      const label=document.createElement('span');label.className='thinking-label';label.textContent=message.status||'Аналізується';
+      const chevron=document.createElement('span');chevron.className='thinking-chevron';chevron.innerHTML=icon('chevron');
+      statusButton.append(spinner,label,chevron);
+      const details=document.createElement('div');details.className='thinking-details';details.hidden=true;details.textContent='Модель обробляє контекст діалогу та готує відповідь. Текст з’явиться тут, щойно генерація почнеться.';
+      statusButton.addEventListener('click',()=>{details.hidden=!details.hidden;statusButton.setAttribute('aria-expanded',String(!details.hidden));statusButton.classList.toggle('expanded',!details.hidden);});
+      bubble.append(statusButton,details);
+      if(message.text) {const partial=document.createElement('div');partial.className='thinking-partial';partial.textContent=message.text;bubble.appendChild(partial);}
+    } else if(role==='assistant') renderAssistantContent(bubble,message.text||'');
+    else bubble.textContent=message.text||'';
     if(role==='user'&&Array.isArray(message.attachments)&&message.attachments.length){
       const media=document.createElement('div');media.className='message-attachments';
       message.attachments.forEach(item=>{const tile=document.createElement('div');tile.className='message-attachment';if(item.dataUrl){const img=document.createElement('img');img.src=item.dataUrl;img.alt=item.name||'Вкладене зображення';tile.appendChild(img);}else{tile.classList.add('file-thumb');tile.textContent=item.name||'Файл';}media.appendChild(tile);});bubble.appendChild(media);
     }
     wrap.appendChild(bubble);
     if(role==='assistant') {
-      const tools=document.createElement('div'); tools.className='message-tools';
+      const tools=document.createElement('div'); tools.className='message-tools'; tools.hidden=!!message.pending;
       tools.innerHTML=`<button aria-label="Копіювати" title="Копіювати" data-action="copy">${icon('copy')}</button><button aria-label="Подобається" title="Подобається" aria-pressed="${message.feedback==='like'}" class="${message.feedback==='like'?'is-selected':''}" data-action="like">${icon('thumb-up')}</button><button aria-label="Не подобається" title="Не подобається" aria-pressed="${message.feedback==='dislike'}" class="${message.feedback==='dislike'?'is-selected':''}" data-action="dislike">${icon('thumb-down')}</button><button aria-label="Прочитати вголос" title="Прочитати вголос" data-action="speak">${icon('volume')}</button><button aria-label="Поділитися" title="Поділитися" data-action="share">${icon('share')}</button><button aria-label="Інші дії" title="Інші дії" data-action="more">${icon('more')}</button>`;
       tools.addEventListener('click',event=>messageAction(event,message,tools)); wrap.appendChild(tools);
     }
@@ -267,27 +349,103 @@
     else if(action==='share') await shareMessage(message.text,button);
     else if(action==='more') openMessageMenu(message);
   }
-  function sendMessage(text=el.input.value) {
+  function apiMessages(messages) {
+    return messages.filter(m=>m&&['user','assistant'].includes(m.role)&&!m.pending).slice(-36).map(message=>{
+      if(message.role==='assistant') return {role:'assistant',content:String(message.text||'')};
+      const parts=[];
+      const text=String(message.text||'');
+      const files=(message.attachments||[]).filter(item=>!item.dataUrl||!String(item.type||'').startsWith('image/'));
+      const textWithFiles=text+(files.length?`${text?'\n\n':''}Вкладені файли (вміст яких не передано для аналізу): ${files.map(x=>x.name||'Файл').join(', ')}.`:'');
+      if(textWithFiles) parts.push({type:'input_text',text:textWithFiles});
+      (message.attachments||[]).filter(item=>item.dataUrl&&String(item.type||'').startsWith('image/')).forEach(item=>parts.push({type:'input_image',image_url:item.dataUrl}));
+      if(!parts.length) parts.push({type:'input_text',text:'Користувач надіслав вкладення.'});
+      return {role:'user',content:parts};
+    });
+  }
+  async function requestAssistant(messages,onDelta=()=>{},onStatus=()=>{}) {
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      messages:apiMessages(messages),model:prefs.selectedModel,reasoningLevel:prefs.reasoningLevel,fastMode:!!prefs.fastMode,
+      style:prefs.style,personality:prefs.personality,customInstructions:prefs.customInstructions,
+      memoryNote:prefs.memoryEnabled?prefs.memoryNote:''
+    })});
+    if(!response.ok){let message=`Помилка API (${response.status}).`;try{const data=await response.json();message=data.error||message;}catch{}throw new Error(message);}
+    if(!response.body) throw new Error('Браузер не підтримує потокову відповідь.');
+    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',completed=false,streamError='';
+    const processFrame=frame=>{
+      const line=frame.split(/\r?\n/).find(x=>x.startsWith('data:'));
+      if(!line)return;
+      let data;try{data=JSON.parse(line.slice(5).trim());}catch{return;}
+      if(data.type==='delta'&&typeof data.delta==='string'){answer+=data.delta;onDelta(data.delta);}
+      else if(data.type==='status')onStatus(data.status||'Міркує над запитом');
+      else if(data.type==='done')completed=true;
+      else if(data.type==='error')streamError=data.error||'Помилка генерації відповіді.';
+    };
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const frames=buffer.split(/\r?\n\r?\n/);buffer=frames.pop()||'';
+      for(const frame of frames)processFrame(frame);
+      if(completed||streamError)break;
+    }
+    buffer+=decoder.decode();if(buffer.trim())processFrame(buffer);
+    if(streamError)throw new Error(streamError);
+    if(!completed)throw new Error('З’єднання завершилося до підтвердження повної відповіді. Спробуй ще раз.');
+    return answer;
+  }
+  function updateThinkingLabel(message,wrapper,status){
+    message.status=status;
+    const label=wrapper?.querySelector('.thinking-label');if(label)label.textContent=status;
+  }
+  function appendAssistantDelta(message,wrapper,delta){
+    message.text=(message.text||'')+delta;message._streamStarted=true;
+    const bubble=wrapper?.querySelector('.message-bubble');
+    if(bubble)bubble.textContent=message.text;
+    if(wrapper&&el.chat.contains(wrapper))el.chat.scrollTop=el.chat.scrollHeight;
+  }
+  function finishAssistantMessage(message,wrapper){
+    message.pending=false;delete message.status;delete message._streamStarted;
+    const bubble=wrapper?.querySelector('.message-bubble');if(bubble)renderAssistantContent(bubble,message.text||'');
+    const tools=wrapper?.querySelector('.message-tools');if(tools)tools.hidden=false;
+  }
+  function failAssistantMessage(message,wrapper,error){
+    message.pending=false;message.error=true;delete message.status;delete message._streamStarted;
+    message.text=`Не вдалося отримати відповідь.\n\n${error?.message||'Невідома помилка.'}`;
+    const bubble=wrapper?.querySelector('.message-bubble');if(bubble)renderAssistantContent(bubble,message.text);
+    const tools=wrapper?.querySelector('.message-tools');if(tools)tools.hidden=false;
+  }
+  async function sendMessage(text=el.input.value) {
     const prompt=String(text||'').trim();
     const attachments=pendingAttachments.map(item=>({...item}));
     if(!prompt&&!attachments.length)return;
     if(voiceMode)endVoice(false);closeOverlays();toggleModelMenu(false);
-    const userText=prompt;
-    const replyPrompt=prompt||(attachments.some(x=>x.type.startsWith('image/'))?'Користувач надіслав зображення':'Користувач надіслав файл');
-    pendingAttachments=[];renderAttachmentPreview();
-    if(temporary){
+    const userText=prompt;pendingAttachments=[];renderAttachmentPreview();
+    const isTemporary=temporary;
+    let chat=null,targetList;
+    if(isTemporary){
+      el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');targetList=temporaryMessages;
+    } else {
+      chat=getChat();if(!chat)chat=createChat(prompt||'Вкладення');targetList=chat.messages;
       el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');
-      const userMessage={id:`message-${Date.now()}-u`,role:'user',text:userText,attachments};
-      const assistantMessage={id:`message-${Date.now()}-a`,role:'assistant',text:localReply(replyPrompt)};
-      temporaryMessages.push(userMessage,assistantMessage);addMessage('user',userText,userMessage);addMessage('assistant',assistantMessage.text,assistantMessage);
-      el.input.value='';updateComposer();el.chat.scrollTop=el.chat.scrollHeight;return;
     }
-    let chat=getChat();if(!chat)chat=createChat(prompt||'Вкладення');
-    const userMessage={id:`message-${Date.now()}-u`,role:'user',text:userText,attachments};chat.messages.push(userMessage);chat.updated=Date.now();
-    el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');el.input.value='';updateComposer();addMessage('user',userText,userMessage);setTopActions();
-    const chatId=chat.id;const answer=localReply(replyPrompt);
-    saveChats();renderRecent();el.chat.scrollTop=el.chat.scrollHeight;
-    setTimeout(()=>{const target=chats.find(x=>x.id===chatId);if(!target)return;target.messages.push({id:`message-${Date.now()}-a`,role:'assistant',text:answer});target.updated=Date.now();saveChats();if(activeId===chatId)renderConversation();renderRecent();},400);
+    const userMessage={id:`message-${Date.now()}-u`,role:'user',text:userText,attachments};
+    targetList.push(userMessage);addMessage('user',userText,userMessage);
+    const assistantMessage={id:`message-${Date.now()}-a`,role:'assistant',text:'',pending:true,status:'Аналізується'};
+    targetList.push(assistantMessage);const assistantNode=addMessage('assistant','',assistantMessage);
+    el.input.value='';updateComposer();setTopActions();
+    if(!isTemporary){chat.updated=Date.now();saveChats();renderRecent();}
+    el.chat.scrollTop=el.chat.scrollHeight;
+    try{
+      const answer=await requestAssistant(targetList.filter(m=>m!==assistantMessage),delta=>appendAssistantDelta(assistantMessage,assistantNode,delta),status=>updateThinkingLabel(assistantMessage,assistantNode,status));
+      if(!answer.trim())throw new Error('Модель повернула порожню відповідь. Спробуй ще раз.');
+      assistantMessage.text=answer;finishAssistantMessage(assistantMessage,assistantNode);
+      if(!isTemporary){chat.updated=Date.now();saveChats();renderRecent();}
+    }catch(error){
+      failAssistantMessage(assistantMessage,assistantNode,error);
+      if(!isTemporary){chat.updated=Date.now();saveChats();}
+      notify(error.message||'Помилка під час запиту до OpenAI');
+    }
+    if(assistantNode?.isConnected)el.chat.scrollTop=el.chat.scrollHeight;
   }
 
   function moreChatMenu(){const chat=getChat();if(!chat)return;openModal('Дії з чатом',`<div class="modal-menu-list"><button data-action="rename-chat">${icon('pencil')} Перейменувати чат</button><button data-action="export-chat">${icon('share')} Експортувати чат</button><button data-action="clear-chat">${icon('archive')} Очистити повідомлення</button><button class="danger-text" data-action="delete-chat">${icon('archive')} Видалити чат</button></div>`);}
@@ -433,17 +591,20 @@
     else{const chat=getChat()||createChat(text);chat.messages.push(message);chat.updated=Date.now();saveChats();renderRecent();}
     el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.chat.classList.remove('hidden');addMessage(role,text,message);
   }
-  function answerTurn(){
+  async function answerTurn(){
     const s=session;if(!s||!s.text)return;clearTimeout(s.timer);s.l?.stop();
-    const prompt=s.text,reply=localReply(prompt);s.text='';
-    pushMessage('user',prompt);voiceStatus('thinking','Думаю',prompt);
-    s.timer=setTimeout(()=>{if(session!==s)return;pushMessage('assistant',reply);voiceStatus('speaking','Відповідаю',reply);
+    const prompt=s.text;s.text='';pushMessage('user',prompt);voiceStatus('thinking','Аналізується',prompt);
+    try{
+      const reply=await requestAssistant(messageList(),()=>voiceStatus('thinking','Формую відповідь',prompt),status=>voiceStatus('thinking',status,prompt));
+      if(session!==s)return;
+      if(!reply.trim())throw new Error('Модель повернула порожню відповідь.');
+      pushMessage('assistant',reply);voiceStatus('speaking','Відповідаю',reply);
       const next=()=>{if(session===s&&el.voice.dataset.state==='speaking'){clearTimeout(s.timer);hearTurn();}};
       if(!window.speechSynthesis){s.timer=setTimeout(next,4000);return;}
       const u=s.utterance=new SpeechSynthesisUtterance(reply);u.lang=prefs.voiceLanguage||'uk-UA';u.rate=Number(prefs.voiceSpeed)||1;
       const v=speechSynthesis.getVoices().find(x=>x.lang.replace('_','-').startsWith(u.lang.slice(0,2)));if(v)u.voice=v;
       u.onend=u.onerror=next;speechSynthesis.speak(u);s.timer=setTimeout(next,4000+reply.length*120);
-    },500);
+    }catch(error){if(session===s)voiceStatus('idle','Помилка запиту',error.message||'Не вдалося отримати відповідь.');}
   }
   function endVoice(){
     const s=session;session=null;voiceMode=false;if(s){clearTimeout(s.timer);s.l?.stop();}
@@ -478,7 +639,7 @@
     if(b.dataset.model){prefs.selectedModel=b.dataset.model;savePrefs();menuView='effort';renderPill();renderModelMenu();}
     else if(act==='list'){menuView='list';renderModelMenu();}
     else if(act==='fast'){prefs.fastMode=!prefs.fastMode;savePrefs();renderPill();renderModelMenu();}
-    else if(act==='reset'){prefs.fastMode=false;setEffort(0);renderModelMenu();}
+    else if(act==='reset'){prefs.fastMode=false;setEffort(4);renderModelMenu();}
     else if(act==='max')setEffort(5);});
   el.modelMenu.addEventListener('input',e=>{if(e.target.id!=='mmRange')return;const r=e.target;cancelAnimationFrame(r.raf);r.style.setProperty('--p',r.value/5);setEffort(Math.round(r.value),true);});
   el.modelMenu.addEventListener('change',e=>{if(e.target.id==='mmRange')glide(e.target,effortIndex());});
@@ -516,7 +677,7 @@
   $$('.primary-nav [data-panel]').forEach(b=>b.onclick=()=>{closeSidebar();openSection(b.dataset.panel);});
   $('#sectionMenu').onclick=openSidebar;$('#sectionNewChat').onclick=newChat;$('#advancedSettings').onclick=()=>settingDetail('Керування даними');
   $$('[data-config]').forEach(b=>b.onclick=()=>settingDetail(b.dataset.config));$$('[data-setting]').forEach(b=>b.onclick=()=>settingDetail(b.dataset.setting));
-  $('#promoUpgrade').onclick=openUpgrade;$('#settingsInfo').onclick=()=>showModal('Про ChatGPT','ChatGPT — незалежний демо-інтерфейс, не пов’язаний з OpenAI. Платежі, синхронізація та зовнішні облікові записи потребують окремого підключення.','Зрозуміло');
+  $('#promoUpgrade').onclick=openUpgrade;$('#settingsInfo').onclick=()=>showModal('Про застосунок','Це незалежний інтерфейс, який генерує відповіді через OpenAI API за твоїм ключем. Ключ зберігається на локальному сервері у файлі .env, а не в браузері. Підписка ChatGPT та оплата API обліковуються окремо.','Зрозуміло');
   $('#settingsClose').onclick=()=>el.settings.classList.add('hidden');
   $('#logoutBtn').onclick=()=>openModal('Вийти з профілю?','<p>Завершити сеанс і очистити локальний профіль?</p><div class="modal-actions"><button class="secondary-action" data-action="close-modal">Скасувати</button><button class="modal-action danger-button" data-action="reset-local-profile">Вийти</button></div>');
 
@@ -581,7 +742,7 @@
     else if(a==='open-search'){el.modal.classList.add('hidden');openSearch();}
   });
   el.modalContent.addEventListener('change',e=>{const s=e.target.closest('[data-pref-select]');if(!s)return;prefs[s.dataset.prefSelect]=s.value;savePrefs();notify('Налаштування збережено');});
-  el.modalContent.addEventListener('input',e=>{const f=e.target.closest('[data-pref-text]');if(f&&f.tagName==='TEXTAREA'){prefs[f.dataset.prefText]=f.value;save(KEY.prefs,prefs);}});
+  el.modalContent.addEventListener('input',e=>{const f=e.target.closest('[data-pref-text]');if(f){prefs[f.dataset.prefText]=f.value;save(KEY.prefs,prefs);}});
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOverlays();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}});
   window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(prefs.theme==='system')syncPrefs();});
