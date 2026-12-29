@@ -1,0 +1,80 @@
+/* ПК-версія: усі правила діють лише з класом .pc */
+.pc { --side: 300px; --hover: rgba(128,128,128,.16); }
+.pc.pc-min { --side: 0px; }
+.pc .pc-title, .pc .pc-think { font-family: inherit; }
+.pc .topbar, .pc .main-view, .pc .settings-screen, .pc .search-screen { transition: left .25s; }
+.pc .topbar, .pc .main-view { left: var(--side); }
+.pc .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; top: 8px; height: 48px; max-width: none; margin: 0; padding: 0 18px; }
+.pc .topbar .round-btn { width: 40px; height: 40px; background: none; border: 0; }
+.pc #menuBtn { display: none; margin-right: auto; }
+.pc.pc-min #menuBtn { display: inline-flex; }
+.pc .upgrade-pill { height: 36px; font-size: 14px; background: none; border: 0; }
+.pc .upgrade-pill .icon { width: 17px; height: 17px; }
+.pc #topVoiceBtn { display: none; }
+
+.pc #sidebar { width: 300px; transform: none; padding: 12px 8px; border-right: 1px solid var(--hover); overflow-y: auto; }
+.pc.pc-min #sidebar { transform: translateX(-105%); }
+.pc .sidebar-head { gap: 4px; margin-bottom: 10px; min-height: 40px; padding-left: 8px; }
+.pc .sidebar-head strong { margin-right: auto; font-size: 19px; }
+.pc .sidebar-head button { width: 34px; height: 34px; background: none; border: 0; display: grid; place-items: center; }
+.pc .sidebar .icon { width: 19px; height: 19px; }
+.pc .primary-nav { position: relative; }
+.pc .primary-nav button, .pc #recentList button, .pc .view-all { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; margin: 0; padding: 0 10px; border-radius: 10px; background: none; font-size: 14px; font-weight: 400; text-align: left; }
+.pc .primary-nav button[hidden] { display: none; }
+.pc .primary-nav button:hover, .pc .primary-nav button.on, .pc #recentList button:hover, .pc .view-all:hover { background: var(--hover); }
+.pc .sidebar-section { margin-top: 0; }
+.pc .sidebar-section h3 { margin: 22px 10px 6px; font-size: 14px; }
+.pc .pc-fly { position: static; margin: 2px 0 0 18px; }
+.pc .sidebar-bottom { gap: 8px; padding: 12px 4px 0; }
+.pc #newChatBtn { display: none; }
+.pc #profileBtn { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 6px; background: none; border: 0; border-radius: 12px; text-align: left; }
+.pc #profileBtn > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #2f6fd6; color: #fff; }
+.pc #profileBtn b, .pc #profileBtn small { display: block; font-size: 13px; }
+.pc #profileBtn small { opacity: .6; }
+
+.pc .composer-area { left: calc(50% + var(--side) / 2); width: min(768px, calc(100% - var(--side) - 40px)); }
+.pc #app:has(#emptyState:not(.hidden)) .composer-area { bottom: auto; top: 46%; }
+.pc #composer { min-height: 54px; border-radius: 28px; }
+.pc #composer .voice-btn, .pc #composer .send-btn { width: 38px; height: 38px; border-radius: 50%; background: #2f6fd6; color: #fff; }
+.pc .pc-think { order: 2; display: none; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 18px; background: none; opacity: .75; }
+.pc .pc-think .icon { width: 18px; height: 18px; }
+.pc .pc-think[aria-pressed="true"] { opacity: 1; color: var(--blue); background: var(--hover); }
+.pc #composer #messageInput { order: 1; }
+.pc.free .pc-think { display: flex; }
+.pc.free #modelPicker { display: none !important; }
+.pc .pc-title { position: absolute; bottom: calc(54% + 24px); left: 0; right: 0; margin: 0; text-align: center; font-size: 26px; font-weight: 500; }
+.pc .empty-state.typing .pc-title { display: block; }
+.pc .quick-actions { top: calc(46% + 78px); bottom: auto; left: 50%; right: auto; width: min(740px, calc(100% - 40px)); transform: translateX(-50%); gap: 4px; }
+.pc .quick-action { gap: 14px; padding: 11px 14px; border-radius: 14px; font-size: 15px; }
+.pc .quick-action:hover { background: var(--hover); }
+.pc .quick-action .icon { width: 19px; height: 19px; }
+
+.pc #scr { left: var(--side) !important; --page: 720px; --pad: max(32px, calc((100% - var(--page)) / 2)); }
+.pc #scr[data-p="images"], .pc #scr[data-p="library"] { --page: 1340px; }
+.pc #scr[data-p="plugins"] { --page: 770px; }
+.pc #scr header { display: flex; gap: 8px; padding: 28px var(--pad) 12px; }
+.pc #scr h1 { flex: 1; text-align: left; font-size: 25px; }
+.pc:not(.pc-min) #scr header button[data-s="menu"] { display: none; }
+.pc #scr main { order: 2; padding: 8px var(--pad) 100px; }
+.pc #scr main > * { max-width: none; }
+.pc #scr footer { order: 3; padding: 0 var(--pad) 16px; }
+.pc #scr[data-p="library"] footer, .pc #scr[data-p="plugins"] footer, .pc #scr[data-p="projects"] footer { order: 1; justify-content: flex-start; padding-bottom: 8px; }
+.pc #scr[data-p="images"] .s-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.pc .s-card { transition: filter .15s; } .pc .s-card:hover { filter: brightness(1.12); }
+.pc .pc-art, .pc .pc-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pc #scr[data-p="library"] main, .pc #scr[data-p="plugins"] main { display: grid; align-content: start; gap: 16px; }
+.pc #scr[data-p="library"] main { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.pc #scr[data-p="plugins"] main { grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 4px; }
+.pc #scr main > .s-tabs, .pc #scr main > .s-empty, .pc #scr main > h3, .pc #scr main > .s-inst { grid-column: 1 / -1; }
+.pc #scr[data-p="library"] .s-item { flex-direction: column; justify-content: space-between; min-height: 230px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: center; }
+.pc #scr[data-p="library"] .s-ico { order: -1; width: 90px; height: 90px; }
+.pc #scr[data-p="library"] .s-item div { flex: 0; width: 100%; }
+
+@media (max-width: 800px) {
+  .pc { --side: 0px; }
+  .pc #sidebar:not(.open) { transform: translateX(-105%); }
+  .pc #menuBtn { display: inline-flex; }
+  .pc #scr header button[data-s="menu"] { display: block !important; }
+  .pc #scr[data-p="plugins"] main { grid-template-columns: 1fr; }
+}
+@media (min-width: 801px) { .pc:not(.pc-min) #scrim { display: none; } }

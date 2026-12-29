@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const isPC = document.documentElement.classList.contains('pc');
+  const ASK = isPC ? 'Запитати FakeCopyGPT' : 'Запитати ChatGPT';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const KEY = { chats:'fakecopygpt.sessions', tasks:'fakecopygpt.tasks', files:'fakecopygpt.library', prefs:'fakecopygpt.preferences' };
@@ -53,6 +55,12 @@
     if (label) label.textContent = prefs.plan && prefs.plan !== 'Free' ? `${prefs.plan} · активний` : 'Підвищити рівень';
     const promo = $('#promoUpgrade');
     if (promo) promo.textContent = prefs.plan && prefs.plan !== 'Free' ? 'Керувати рівнем' : 'Підвищити рівень';
+    if (isPC) {
+      const free = !prefs.plan || prefs.plan === 'Free', name = String(prefs.profileName || 'Користувач').replace('ChatGPT','FakeCopyGPT');
+      document.documentElement.classList.toggle('free', free);
+      if (label) label.textContent = free ? 'Перейти на вищий тариф' : `${prefs.plan} · активний`;
+      $('#profileBtn').innerHTML = `<span>${esc(name[0])}</span><div><b>${esc(name)}</b><small>${esc(prefs.plan || 'Free')}</small></div>`;
+    }
     if (typeof updateComposer === 'function') updateComposer();
   }
   function closeSidebar() { el.sidebar.classList.remove('open'); el.scrim.classList.add('hidden'); }
@@ -95,7 +103,7 @@
     // Keep the textarea visible and at a usable height even before the first character.
     el.input.style.height='auto';
     el.input.style.height=`${Math.max(32,Math.min(el.input.scrollHeight,126))}px`;
-    el.input.placeholder=temporary?'Тимчасовий чат':'Запитати ChatGPT';
+    el.input.placeholder=temporary?'Тимчасовий чат':ASK;
     el.modelPicker.classList.remove('hidden');renderPill();
     renderAttachmentPreview();
     const after=box.offsetHeight;if(before&&after!==before)box.animate([{height:before+'px'},{height:after+'px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
@@ -141,14 +149,14 @@
       :`<div class="mm-head"><button type="button" data-act="fast" aria-pressed="${!!prefs.fastMode}" aria-label="Швидкий режим">${ni('bolt')}</button><div><strong id="mmLevel">${LEVEL_NAMES[i]}</strong><button type="button" data-act="list">${prefs.selectedModel} ›</button></div><button type="button" data-act="reset" aria-label="Скинути">${ni('reset')}</button></div><p class="mm-warn">Швидше витрачає ліміт</p><div class="mm-row"><input id="mmRange" type="range" min="0" max="5" step="0.001" value="${i}" aria-label="Рівень міркування" style="--p:${i/5}"><button type="button" data-act="max" aria-label="Максимальний рівень">${ni('inf')}</button></div>`;
   }
   function glide(r,to){const from=Number(r.value),t0=performance.now();cancelAnimationFrame(r.raf);(function step(now){const k=Math.min(1,Math.max(0,(now-t0)/180)),v=from+(to-from)*(1-Math.pow(1-k,3));r.value=v;r.style.setProperty('--p',v/5);if(k<1)r.raf=requestAnimationFrame(step);})(t0);}
-  function setEffort(i,drag){prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r&&!drag)glide(r,i);}
+  function setEffort(i,drag){if(isPC&&prefs.plan!=='Pro'&&i>3){i=3;drag=false;notify('Max та Ultra доступні в Pro');}prefs.reasoningLevel=LEVELS[i];savePrefs();el.modelMenu.dataset.effort=i;renderPill();const t=$('#mmLevel'),r=$('#mmRange');if(t)t.textContent=LEVEL_NAMES[i];if(r&&!drag)glide(r,i);}
   function createChat(title) {
     const chat={id:`chat-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,title:title.slice(0,64),messages:[],updated:Date.now()};
     chats.unshift(chat); activeId=chat.id; saveChats(); renderRecent(); return chat;
   }
   function newChat() {
     stopSpeech();
-    if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder='Запитати ChatGPT';
+    if(voiceMode) endVoice(false); backToChat(); activeId=null; temporary=false; el.input.value=''; el.input.placeholder=ASK;
     el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.chat.classList.add('hidden'); el.temp.classList.add('hidden'); el.voice.classList.add('hidden'); el.empty.classList.remove('hidden');
     el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer(); el.input.blur();
   }
@@ -157,37 +165,12 @@
     el.messages.innerHTML=''; temporaryMessages=[]; pendingAttachments=[]; el.input.value=''; el.input.placeholder='Тимчасовий чат'; el.temp.classList.remove('hidden'); el.empty.classList.add('hidden');
     el.chat.classList.add('hidden'); el.voice.classList.add('hidden'); el.composerArea.classList.remove('hidden'); closeOverlays(); setTopActions(); updateComposer();
   }
-  function loadChat(id) { stopSpeech(); backToChat(); pendingAttachments=[]; activeId=id; temporary=false; el.input.placeholder='Запитати ChatGPT'; renderConversation(); closeOverlays(); updateComposer(); }
+  function loadChat(id) { stopSpeech(); backToChat(); pendingAttachments=[]; activeId=id; temporary=false; el.input.placeholder=ASK; renderConversation(); closeOverlays(); updateComposer(); }
   function renderConversation() {
     const chat=getChat(); el.messages.innerHTML='';
     if(!chat?.messages?.length){el.chat.classList.add('hidden');el.empty.classList.remove('hidden');setTopActions();return;}
     el.empty.classList.add('hidden');el.temp.classList.add('hidden');el.voice.classList.add('hidden');el.chat.classList.remove('hidden');
     chat.messages.forEach(m=>addMessage(m.role,m.text,m)); requestAnimationFrame(()=>el.chat.scrollTop=el.chat.scrollHeight); setTopActions();
-  }
-  function localReply(prompt, variant=0) {
-    const p=String(prompt||'').toLowerCase();
-    const choose=items=>items[Math.abs(Number(variant)||0)%items.length];
-    if(/привіт|вітаю|ку\b|добрий день/.test(p)) return choose([
-      'Привіт! Радий тебе бачити. Чим можу допомогти?',
-      'Ку! На зв’язку. Розповідай, що потрібно зробити.',
-      'Вітаю! Готовий допомогти з твоїм запитом.'
-    ]);
-    if(/код|сайт|html|css|javascript|програм/.test(p)) return choose([
-      'Можу допомогти зі структурою, кодом і поясненням. Опиши бажаний результат, обмеження та середовище — підготую конкретне рішення.',
-      'Для цього варто спершу визначити потрібний результат і технології. Напиши, що вже зроблено та де виникла проблема — розберемо по кроках.',
-      'Можу запропонувати реалізацію й пояснити кожну частину. Додай код або короткий опис функціональності, яку хочеш отримати.'
-    ]);
-    if(/зображ|стікер|намалюй/.test(p)) return choose([
-      'Опиши, що саме має бути на зображенні, який потрібен стиль і формат. Це допоможе точніше сформувати запит.',
-      'Уточни головний об’єкт, фон, кольори та бажане співвідношення сторін — сформуємо чіткий опис зображення.',
-      'Почни з головного сюжету, а потім додай стиль, настрій і деталі композиції.'
-    ]);
-    if(/дякую|спасибі/.test(p)) return choose(['Будь ласка! Звертайся, коли знадобиться допомога.','Радий допомогти! Пиши, коли з’явиться наступне запитання.']);
-    return choose([
-      'Я отримав твоє повідомлення. Додай трохи більше контексту або конкретне запитання, щоб отримати кориснішу відповідь.',
-      'Щоб відповісти точніше, уточни мету, важливі деталі та бажаний формат результату.',
-      'Можу розібрати це разом із тобою. Напиши, який саме результат хочеш отримати та що вже відомо.'
-    ]);
   }
   async function writeClipboard(value) {
     const text=String(value??'');
@@ -618,7 +601,8 @@
   const newId=()=>`id-${Date.now()}`;
   function pageBody(p){
     const added=prefs.installed||[];
-    if(p==='images')return tabs('img',[['pop','Популярні'],['tpl','Templates']])+`<div class="s-grid">${(ui.img==='pop'?cards:[...cards].reverse()).map(([f,t,e,g])=>btn('card',`<i>${e}</i><img src="img/${f}.jpg" alt="" onerror="this.remove()"><b>${t}</b>`,'s-card" style="background:linear-gradient(160deg,'+g+')',t)).join('')}</div>`;
+    if(p==='images'&&ui.img==='mine')return tabs('img',[['pop','Популярні'],['tpl','Templates'],['mine','Мої зображення']])+(files.filter(f=>String(f.type).startsWith('image')).map(f=>`<div class="s-item"><span class="s-ico">${ni('file')}</span><div><b>${esc(f.name)}</b></div></div>`).join('')||'<p class="s-empty">Ще немає зображень.</p>');
+    if(p==='images')return tabs('img',[['pop','Популярні'],['tpl','Templates'],...(isPC?[['mine','Мої зображення']]:[])])+`<div class="s-grid">${(ui.img==='pop'?cards:[...cards].reverse()).map(([f,t,e,g])=>btn('card',`<i>${e}</i><img src="img/${f}.jpg" alt="" onerror="this.remove()"><b>${t}</b>`,'s-card" style="background:linear-gradient(160deg,'+g+')',t)).join('')}</div>`;
     if(p==='tasks')return `<h2>Доручайте ChatGPT постійні завдання</h2>${tasks.map(t=>`<div class="s-row"><span>${ni('check')}</span><b>${esc(t.title)}</b>${btn('deltask',ni('close'),'',t.id)}</div>`).join('')}${ideas.map(s=>{const [k,t]=s.split(':');return btn('task',`<span>${ni(k)}</span><b>${t}</b>`,'s-row',t)}).join('')}`;
     if(p==='library'){const list=files.filter(f=>ui.lib==='all'||(ui.lib==='fav'?f.fav:String(f.type).startsWith('image')));
       return tabs('lib',[['all','Рекомендоване'],['fav','Обране'],['img','Зображення']])+(list.map(f=>`<div class="s-item" data-q><span class="s-ico">${ni('file')}</span><div><b>${esc(f.name)}</b><small>${ago(f.added||f.created||f.updated)}</small></div>${btn('fav',ni('star',f.fav?'on':''),'',f.id)}${btn('delfile',ni('close'),'',f.id)}</div>`).join('')||'<p class="s-empty">Тут поки порожньо. Додай файл кнопкою +.</p>');}
