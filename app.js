@@ -1,10 +1,10 @@
 (() => {
   'use strict';
   const isPC = document.documentElement.classList.contains('pc');
-  const ASK = isPC ? 'Запитати FakeCopyGPT' : 'Запитати ChatGPT';
+  const ASK = isPC ? 'Запитати ChatGPT' : 'Запитати ChatGPT';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const KEY = { chats:'fakecopygpt.sessions', tasks:'fakecopygpt.tasks', files:'fakecopygpt.library', prefs:'fakecopygpt.preferences' };
+  const KEY = { chats:'ChatGPT.sessions', tasks:'ChatGPT.tasks', files:'ChatGPT.library', prefs:'ChatGPT.preferences' };
   const defaults = {
     plan:'Free', profileName:'Користувач ChatGPT', profileEmail:'', ageVerified:false,
     style:'Стандартно', personality:'Дружній', customInstructions:'', memoryEnabled:true,
@@ -56,7 +56,7 @@
     const promo = $('#promoUpgrade');
     if (promo) promo.textContent = prefs.plan && prefs.plan !== 'Free' ? 'Керувати рівнем' : 'Підвищити рівень';
     if (isPC) {
-      const free = !prefs.plan || prefs.plan === 'Free', name = String(prefs.profileName || 'Користувач').replace('ChatGPT','FakeCopyGPT');
+      const free = !prefs.plan || prefs.plan === 'Free', name = String(prefs.profileName || 'Користувач').replace('ChatGPT','ChatGPT');
       document.documentElement.classList.toggle('free', free);
       if (label) label.textContent = free ? 'Перейти на вищий тариф' : `${prefs.plan} · активний`;
       $('#profileBtn').innerHTML = `<span>${esc(name[0])}</span><div><b>${esc(name)}</b><small>${esc(prefs.plan || 'Free')}</small></div>`;
@@ -370,7 +370,7 @@
     if(!q){el.searchResults.classList.add('hidden');el.searchResults.innerHTML='';$('#searchEmpty').classList.remove('hidden');return;}
     const chatHits=chats.filter(c=>c.title.toLowerCase().includes(q)||c.messages.some(m=>m.text.toLowerCase().includes(q))).slice(0,12);
     const fileHits=files.filter(f=>f.name.toLowerCase().includes(q)).slice(0,10);
-    const projectHits=read('fakecopygpt.projects',[]).filter(x=>String(x.name||'').toLowerCase().includes(q)).slice(0,10);
+    const projectHits=read('ChatGPT.projects',[]).filter(x=>String(x.name||'').toLowerCase().includes(q)).slice(0,10);
     $('#searchEmpty').classList.add('hidden');el.searchResults.classList.remove('hidden');el.searchResults.innerHTML='';
     if(!chatHits.length&&!fileHits.length&&!projectHits.length){el.searchResults.innerHTML='<p class="no-results">Нічого не знайдено. Спробуй інші слова.</p>';return;}
     const group=(label,items)=>{if(!items.length)return '';return `<div class="search-result-group"><h3 class="search-section-label">${label}</h3>${items.join('')}</div>`;};
@@ -457,7 +457,7 @@
   function sendImagePrompt(text=el.imagePrompt.value){text=String(text||'').trim();if(!text){el.imagePrompt.focus();return;}backToChat();newChat();el.input.value=`Створи зображення: ${text}`;updateComposer();sendMessage();}
   function imageSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){notify('Голосове введення не підтримується');return;}const r=new SR();r.lang=prefs.voiceLanguage||'uk-UA';r.onresult=e=>el.imagePrompt.value=`${el.imagePrompt.value}${el.imagePrompt.value?' ':''}${e.results[0][0].transcript}`;r.onerror=()=>notify('Не вдалося розпізнати голос');r.start();}
 
-  function projectList(){const ps=read('fakecopygpt.projects',[]);return ps.length?`<div class="project-list">${ps.map(p=>`<div>${icon('folder')}<span>${esc(p.name)}</span></div>`).join('')}</div>`:'<p class="settings-footnote">Проєктів ще немає.</p>';}
+  function projectList(){const ps=read('ChatGPT.projects',[]);return ps.length?`<div class="project-list">${ps.map(p=>`<div>${icon('folder')}<span>${esc(p.name)}</span></div>`).join('')}</div>`:'<p class="settings-footnote">Проєктів ще немає.</p>';}
   function exploreCard(card){
     const type=card.dataset.explore;
     const html={
@@ -537,7 +537,7 @@
   el.searchResults.addEventListener('click',e=>{
     const chat=e.target.closest('[data-search-chat]');if(chat){loadChat(chat.dataset.searchChat);return;}
     const file=e.target.closest('[data-search-file]');if(file){const f=files.find(x=>x.id===file.dataset.searchFile);libraryFilter=f?.type?.startsWith('image/')?'images':'files';openSection('library');renderLibrary();if(f)notify(`Знайдено у бібліотеці: ${f.name}`);return;}
-    const project=e.target.closest('[data-search-project]');if(project){const p=read('fakecopygpt.projects',[]).find(x=>x.id===project.dataset.searchProject);openSection('explore');exploreCard({dataset:{explore:'projects'}});if(p)notify(`Проєкт: ${p.name}`);}
+    const project=e.target.closest('[data-search-project]');if(project){const p=read('ChatGPT.projects',[]).find(x=>x.id===project.dataset.searchProject);openSection('explore');exploreCard({dataset:{explore:'projects'}});if(p)notify(`Проєкт: ${p.name}`);}
   });
   $('#searchClose').onclick=()=>{el.search.classList.add('hidden');el.searchInput.value='';searchChats('');};
   $('#modalClose').onclick=()=>el.modal.classList.add('hidden');el.modal.addEventListener('click',e=>{if(e.target===el.modal)el.modal.classList.add('hidden');});
@@ -558,12 +558,12 @@
     else if(a==='message-regenerate'){const m=selectedMessage;el.modal.classList.add('hidden');if(m)regenerateMessage(m);}
     else if(a==='message-select'){const m=selectedMessage;el.modal.classList.add('hidden');if(m)selectMessageText(m);}
     else if(a==='message-report'){openModal('Повідомити про проблему',`<p>Що не так із цією відповіддю?</p><div class="modal-menu-list"><button data-action="report-reason" data-reason="incorrect">${icon('alert')} Неточна інформація</button><button data-action="report-reason" data-reason="unhelpful">${icon('thumb-down')} Не допомогла</button><button data-action="report-reason" data-reason="other">${icon('more')} Інша проблема</button></div>`);}
-    else if(a==='report-reason'){const reports=read('fakecopygpt.reports',[]);reports.unshift({reason:b.dataset.reason,text:selectedMessage?.text||'',created:Date.now()});save('fakecopygpt.reports',reports.slice(0,50));el.modal.classList.add('hidden');notify('Відгук збережено');}
+    else if(a==='report-reason'){const reports=read('ChatGPT.reports',[]);reports.unshift({reason:b.dataset.reason,text:selectedMessage?.text||'',created:Date.now()});save('ChatGPT.reports',reports.slice(0,50));el.modal.classList.add('hidden');notify('Відгук збережено');}
     else if(a==='confirm-plan')activatePlan(b.dataset.plan);
     else if(a==='free-plan'){prefs.plan='Free';savePrefs();openUpgrade();notify('Безкоштовний план активовано');}
     else if(a==='back-plans')openUpgrade();
     else if(a==='toggle-connection'){const n=b.dataset.name;prefs.connected[n]=!prefs.connected[n];savePrefs();if($('#modalContent h2')?.textContent==='Застосунки')exploreCard({dataset:{explore:'apps'}});else settingDetail(n);}
-    else if(a==='create-project'){const name=$('#projectName')?.value.trim();if(!name){notify('Введи назву проєкту');return;}const ps=read('fakecopygpt.projects',[]);ps.unshift({id:`project-${Date.now()}`,name});save('fakecopygpt.projects',ps);exploreCard({dataset:{explore:'projects'}});notify('Проєкт створено');}
+    else if(a==='create-project'){const name=$('#projectName')?.value.trim();if(!name){notify('Введи назву проєкту');return;}const ps=read('ChatGPT.projects',[]);ps.unshift({id:`project-${Date.now()}`,name});save('ChatGPT.projects',ps);exploreCard({dataset:{explore:'projects'}});notify('Проєкт створено');}
     else if(a==='rename-chat'){const c=getChat();if(c)openModal('Перейменувати чат',`<label class="pref-field"><span><strong>Нова назва</strong></span><input id="renameValue" maxlength="64" value="${esc(c.title)}"></label><div class="modal-actions"><button class="modal-action" data-action="save-rename">Зберегти</button></div>`);}
     else if(a==='save-rename'){const c=getChat(),v=$('#renameValue')?.value.trim();if(c&&v){c.title=v;c.updated=Date.now();saveChats();renderRecent();}el.modal.classList.add('hidden');notify('Назву оновлено');}
     else if(a==='export-chat'){const c=getChat();if(c)downloadJson(`${c.title||'chat'}.json`,c);}
@@ -589,7 +589,7 @@
   const ICONS={menu:'M4 8h16M4 16h10',close:'M6 6l12 12M18 6 6 18',plus:'M12 4v16M4 12h16',dots:'M5 12h.1M12 12h.1M19 12h.1',check:'M5 13l4 4L19 7',up:'M12 20V5M6 11l6-6 6 6',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',clip:'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 5 5l-8.500 8.500a1.800 1.800 0 0 1-2.500-2.500L15 7',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',search:'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500 21 21',folder:'M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18|#e8b04a',plug:'M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4|#2fbf71',laptop:'M6 4h12v9H6zM3 16h18M8 20h.1M12 20h.1M16 20h.1|#6ea8fe',book:'M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14|#ff7a3d',chat:'M12 4a8 8 0 1 1-4 15l-4 1 1-4A8 8 0 0 1 12 4zM9 13q3 3 6 0|#56c8f5',mail:'M3 6h18v12H3zM3 7l9 7 9-7|#cfd6e4',calendar:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5|#4a9bff',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-8 15-8 16 0|#5aa7ff',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 3|#a66bff',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2|#c49cff',pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4|#ff6b9a',cards:'M9 4h11v13H9zM9 7H4v13h11v-3M14.500 8a2 2 0 1 0 .1 0|#ff6f61',film:'M4 10h16v10H4zM4 10l-1-4 15-3 1 4zM8 5l3 3M13 4l3 3|#b8c0cc',broom:'M19 3l-7 9M9 10l6 5-4 6-8-6zM8 15l-2 3M11 17l-2 3|#e6a23c',weight:'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12|#37c2c9',sheet:'M5 3h10l4 4v14H5zM8 11h8v7H8zM8 14.500h8M12 11v7|#43b96a',news:'M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 13h7M7 16h4|#d8d8d8',shirt:'M8 4l-5 4 3 4 2-1v9h8v-9l2 1 3-4-5-4c-1 3-7 3-8 0z|#9ec5ff',spark:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 3v4M17 5h4|#f178d6',gift:'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C7 7 7 2 12 7c5-5 5 0 0 0|#ff5c5c',ticket:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10|#9d6bff',tag:'M3 3h9l9 9-9 9-9-9zM8 8h.1|#f5c542',pot:'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2 11h3M19 11h3M9 7V4M15 7V4|#ff8f5a',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2|#ffc233',trend:'M3 20h18M4 16l5-5 4 3 7-8M15 6h5v5|#4f9dff',file:'M6 3h8l5 5v13H6zM14 3v5h5|#3d9bff',star:'M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100-4.400-4.300 6.100-.900z|#ffc233',bolt:'M13 2 5 14h6l-1 8 9-13h-6z',reset:'M5 9a8 8 0 1 1-1 5M4 4v6h6',inf:'M12 12c-5-7-12-4-9 1s7 2 9-1 6-6 9-1-4 8-9 1'};
   const ni=(n,cls='')=>{const [d,c]=ICONS[n].split('|');return `<svg class="ni ${cls}" viewBox="0 0 24 24" aria-hidden="true"${c?` style="color:${c}"`:''}><path d="${d}"/></svg>`;};
   const scr=document.createElement('div');scr.id='scr';el.section.appendChild(scr);
-  const PJ='fakecopygpt.projects', ui={img:'pop',lib:'all',q:''};
+  const PJ='ChatGPT.projects', ui={img:'pop',lib:'all',q:''};
   const cards=[['anime-gif','GIF-реакція','😍','#f7b267,#3b6fd8'],['top-view','Вид із висоти','🐶','#8cbf3f,#2f6b1d'],['tin','Колекційна бляшанка','🧰','#c3d8bb,#7e9c78'],['eighties','Повернення у 80-ті','🕶️','#c98ba0,#54688a'],['caricature','Карикатура','🎨','#76aef0,#d99a6c'],['sketch','Ескіз','🌼','#f4f4f4,#bdbdbd'],['stickers','Стікери','🐈‍⬛','#ffd966,#e06a2c'],['booth','Фотобудка','📸','#999,#222'],['y2k','Цифровик із нульових','🎧','#f5a3c7,#8b9bb4'],['anime','Аніме','😉','#4b5da8,#1d2444'],['seventies','Портрет у стилі 70-х','🌴','#d9a066,#7a4a2a'],['impression','Імпресіоністична картина','🌅','#f6a65a,#4677b8']];
   const ideas='cards:Допоможи мені вивчити мову|film:Порадь, що подивитися|broom:Допоможи мені навести лад удома|weight:Сплануй тренування відповідно до моїх цілей|sheet:Склади мій місячний бюджет|news:Тримай мене в курсі новин|shirt:Ідеї образів із речей мого гардероба|book:Знайди мені нову улюблену книжку|spark:Знайди мені щось цікаве на вихідні|book:Знайди мені щось почитати на вихідні|gift:Допоможи завчасно готуватися до днів народження|search:Знайди нові дослідження, варті моєї уваги|ticket:Шукай концерти, на які мені хотілося б піти|tag:Шукай знижки в моїх улюблених магазинах|pot:Сплануй мені вечері на тиждень|sun:Допоможи планувати з урахуванням погоди|trend:Тримай мене в курсі подій у моїй галузі'.split('|');
   const plug=[['Популярні','Google Drive:Файли, документи й таблиці|Google Calendar:Події календаря|Gmail:Читання й керування поштою|Outlook Email:Сортування вхідних'],['Нові й варті уваги','Shop:Покупки в магазинах|iCloud Mail:Пошта iCloud|iCloud Calendar:Події iCloud|ElevenLabs:Голосові агенти й медіа'],['Малий бізнес','Dropbox:Пошук і створення файлів|HubSpot:Аналітика клієнтів|Stripe:Приймання платежів|Canva:Редаговані дизайни']];
